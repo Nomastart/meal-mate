@@ -1,0 +1,25 @@
+{
+  "AppID": "tta251d4ec3c21c89601",
+  "CardAppID": "tt825bf4e61c2be89e22",
+  "PlanName": "今日下饭搭子 - 餐剧匹配投放计划",
+  "TemplateType": 5,
+  "TemplateStyleType": 6,
+  "DataFetchMode": "dynamic",
+  "CardBackgroundUrl": "https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/1a1f7342fb98.png",
+  "PrimaryColor": "#815318",
+  "BgMusicUrl": "https://p9-dy.byteimg.com/obj/f17f0006e9e688d17c6d",
+  "BgmConfig": {
+    "auto_play": true,
+    "landing_behavior": "pause",
+    "bgm_ducking_volume": 0.2
+  },
+  "Button": "看完整报告",
+  "RecommendReasonPrefix": "生成今日",
+  "RecommendReasonSuffix": "下饭搭子",
+  "ContentInfoList": [
+    {
+      "PageIndex": "pages/index/index",
+      "PageURL": "https://m.zjbyte.net/share/douyin/?token=RDU3MUNBOTA2QkRBNzZqdmJuMmll&share_channel=copy"
+    }
+  ]
+}

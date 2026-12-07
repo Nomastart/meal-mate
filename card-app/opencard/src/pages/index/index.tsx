@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, Image, Button } from "@tarojs/components";
+import { useLoad, useCardTaro } from "@tarojs/taro";
+import {
+  extractOpenCardLoadData,
+  resolveCardData,
+  type CardData,
+  type ComboResult,
+  type OpenCardLoadData,
+} from "@/services/card-data";
+import "./index.css";
+
+type Phase = "loading" | "select" | "result" | "error";
+
+export default function IndexPage() {
+  const taroRef = useRef<openCardTaro>();
+  const mountedRef = useRef(true);
+  const bootstrappedRef = useRef(false);
+  const loadDataRef = useRef<OpenCardLoadData>();
+  const [cardData, setCardData] = useState<CardData | null>(null);
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [selectedFood, setSelectedFood] = useState<string | null>(null);
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [photoFailed, setPhotoFailed] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const bootstrapCardData = useCallback(async () => {
+    const taro = taroRef.current;
+    if (!taro) {
+      return;
+    }
+    try {
+      const data = await resolveCardData(taro, loadDataRef.current);
+      if (!mountedRef.current) {
+        return;
+      }
+      if (data) {
+        setCardData(data);
+        setPhase("select");
+      } else {
+        setPhase("error");
+      }
+    } catch (error) {
+      console.error("[meal-card] load card data failed", error);
+      if (!mountedRef.current) {
+        return;
+      }
+      setPhase("error");
+    }
+  }, []);
+
+  const tryBootstrapCardData = useCallback(() => {
+    if (bootstrappedRef.current || !taroRef.current) {
+      return;
+    }
+    bootstrappedRef.current = true;
+    void bootstrapCardData();
+  }, [bootstrapCardData]);
+
+  useLoad((...args: unknown[]) => {
+    const query = args[0] as Record<string, unknown> | undefined;
+    const data = args[1] as OpenCardLoadData | undefined;
+    loadDataRef.current = extractOpenCardLoadData(query, data);
+    tryBootstrapCardData();
+  });
+
+  useCardTaro((taro) => {
+    taroRef.current = taro;
+    tryBootstrapCardData();
+  });
+
+  const selectView = cardData?.views?.select;
+  const resultView = cardData?.views?.result;
+
+  const selectedFoodTag = useMemo(() => {
+    return selectView?.foodTags.find((tag) => tag.id === selectedFood);
+  }, [selectView, selectedFood]);
+
+  const selectedMoodTag = useMemo(() => {
+    return selectView?.moods.find((tag) => tag.id === selectedMood);
+  }, [selectView, selectedMood]);
+
+  const activeCombo: ComboResult | null = useMemo(() => {
+    if (!resultView || !selectedFood || !selectedMood) {
+      return null;
+    }
+    return resultView.combos[`${selectedFood}-${selectedMood}`] ?? null;
+  }, [resultView, selectedFood, selectedMood]);
+
+  const canSubmit = Boolean(selectedFood && selectedMood);
+
+  const handlePickPhoto = useCallback(async () => {
+    const taro = taroRef.current;
+    if (!taro) {
+      return;
+    }
+    try {
+      const result = await taro.chooseImage({
+        count: 1,
+        sourceType: ["album", "camera"],
+        sizeType: ["compressed"],
+      });
+      const path = result?.tempFilePaths?.[0];
+      if (path) {
+        setPhotoPath(path);
+        setPhotoFailed(false);
+      }
+    } catch (error) {
+      const failure = error as { errMsg?: string };
+      if (typeof failure?.errMsg === "string" && failure.errMsg.includes("cancel")) {
+        return;
+      }
+      console.error("[meal-card] chooseImage failed", error);
+    }
+  }, []);
+
+  const handleSubmit = useCallback(() => {
+    if (!canSubmit || !activeCombo) {
+      return;
+    }
+    setPhase("result");
+  }, [canSubmit, activeCombo]);
+
+  const handleReroll = useCallback(() => {
+    if (!resultView) {
+      return;
+    }
+    const keys = Object.keys(resultView.combos);
+    if (keys.length <= 1) {
+      return;
+    }
+    const currentKey = `${selectedFood ?? ""}-${selectedMood ?? ""}`;
+    const pool = keys.filter((key) => key !== currentKey);
+    const nextKey = pool[Math.floor(Math.random() * pool.length)];
+    const [foodId, moodId] = nextKey.split("-");
+    setSelectedFood(foodId);
+    setSelectedMood(moodId);
+  }, [resultView, selectedFood, selectedMood]);
+
+  const handleBackToSelect = useCallback(() => {
+    setPhase("select");
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    bootstrappedRef.current = false;
+    setPhase("loading");
+    void bootstrapCardData();
+  }, [bootstrapCardData]);
+
+  const comboMetaText = selectedFoodTag && selectedMoodTag
+    ? `今日搭配：${selectedFoodTag.label} × ${selectedMoodTag.label}`
+    : "";
+
+  return (
+    <View className="widget-root">
+      <View
+        className="widget-body"
+        __lynx_timing_flag="__lynx_timing_actual_fmp"
+      >
+        {phase === "loading" ? (
+          <View className="meal-state">
+            <Text className="meal-state-message">正在备菜，马上开饭～</Text>
+          </View>
+        ) : null}
+
+        {phase === "error" ? (
+          <View className="meal-state">
+            <Text className="meal-state-message">后厨暂时断电了，点我重试</Text>
+            <View className="meal-retry" onClick={handleRetry} ariaLabel="重新加载今日下饭搭子">
+              <Text className="meal-retry-text">重新加载</Text>
+            </View>
+          </View>
+        ) : null}
+
+        {phase === "select" && selectView ? (
+          <View className="meal-select">
+            <View className="meal-top">
+              <View
+                className="meal-camera"
+                onClick={() => void handlePickPhoto()}
+                ariaLabel="拍摄或上传今日餐食照片"
+              >
+                <Text className="meal-camera-text">
+                  {photoPath ? "换张餐照" : selectView.cameraLabel}
+                </Text>
+              </View>
+              {photoPath && !photoFailed ? (
+                <Image
+                  className="meal-photo"
+                  src={photoPath}
+                  mode="aspectFill"
+                  onError={() => setPhotoFailed(true)}
+                />
+              ) : (
+                <Text className="meal-guide">
+                  {photoPath && photoFailed ? selectView.cameraHint : selectView.subtitle}
+                </Text>
+              )}
+            </View>
+
+            <Text className="meal-group-title">今天吃的是什么？</Text>
+            <View className="meal-food-grid">
+              {selectView.foodTags.map((tag) => (
+                <View
+                  key={tag.id}
+                  className={selectedFood === tag.id ? "meal-tag is-selected" : "meal-tag"}
+                  onClick={() => setSelectedFood(tag.id)}
+                  ariaLabel={`选择菜品${tag.label}`}
+                >
+                  <Text className="meal-tag-label">{tag.label}</Text>
+                  <Text className="meal-tag-desc">{tag.desc}</Text>
+                </View>
+              ))}
+            </View>
+
+            <Text className="meal-group-title">这顿饭想看什么感觉？</Text>
+            <View className="meal-mood-row">
+              {selectView.moods.map((mood) => (
+                <View
+                  key={mood.id}
+                  className={selectedMood === mood.id ? "meal-mood is-selected" : "meal-mood"}
+                  onClick={() => setSelectedMood(mood.id)}
+                  ariaLabel={`选择心情${mood.label}`}
+                >
+                  <Text className="meal-mood-text">{mood.label}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {phase === "result" && activeCombo ? (
+          <View className="meal-result">
+            <View className="meal-result-top">
+              <Text className="meal-theme">{activeCombo.theme}</Text>
+              <View className="meal-back" onClick={handleBackToSelect} ariaLabel="返回重新选择菜品和心情">
+                <Text className="meal-back-text">重新选</Text>
+              </View>
+            </View>
+            <Text className="meal-meta">{comboMetaText}</Text>
+            <Text className="meal-direction">{activeCombo.direction}</Text>
+            <View className="meal-keywords">
+              {activeCombo.keywords.map((keyword) => (
+                <Text key={keyword} className="meal-keyword">{keyword}</Text>
+              ))}
+            </View>
+            <View className="meal-score">
+              <Text className="meal-score-value">{`${activeCombo.score}`}</Text>
+              <View className="meal-score-meta">
+                <Text className="meal-score-label">下饭指数</Text>
+                <View className="meal-score-bar">
+                  <View
+                    className="meal-score-fill"
+                    style={{ width: `${activeCombo.score}%` }}
+                  />
+                </View>
+              </View>
+            </View>
+            <Text className="meal-comment">{activeCombo.comment}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {phase === "select" && selectView ? (
+        <View className="widget-footer">
+          <Button
+            className={canSubmit ? "meal-submit" : "meal-submit is-disabled"}
+            hideBorder
+            onClick={handleSubmit}
+            ariaLabel="生成今日下饭搭配"
+          >
+            <Text className="meal-submit-text">{selectView.submitLabel}</Text>
+          </Button>
+        </View>
+      ) : null}
+
+      {phase === "result" && activeCombo && resultView ? (
+        <View className="widget-footer">
+          <Button
+            className="meal-submit"
+            hideBorder
+            onClick={handleReroll}
+            ariaLabel="换一盘菜或换个搭子重新抽取"
+          >
+            <Text className="meal-submit-text">{resultView.rerollLabel}</Text>
+          </Button>
+        </View>
+      ) : null}
+    </View>
+  );
+}
