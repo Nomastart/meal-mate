@@ -82,6 +82,7 @@ export default function Index() {
     logicalHeight: 720,
   })
 
+
   /** 加载菜品与心情选项 */
   const fetchOptions = useCallback(async () => {
     try {
@@ -101,6 +102,7 @@ export default function Index() {
       setLoadError(true)
     }
   }, [])
+
 
   /** 生成下饭报告 */
   const fetchReport = useCallback(async (food: string, mood: string) => {
@@ -145,6 +147,11 @@ export default function Index() {
    * 优先级：TT 真机 getFileSystemManager → 浏览器环境 XMLHttpRequest + FileReader（预览可用）
    */
   const readImageAsBase64 = useCallback(async (path: string): Promise<string | null> => {
+    // 0) 本身就是 data URL 时直接取 base64 部分
+    if (typeof path === 'string' && path.startsWith('data:')) {
+      const idx = path.indexOf(',')
+      return idx >= 0 ? path.slice(idx + 1) : null
+    }
     // 1) 真机：文件系统能力读 base64
     try {
       const fs = (Taro as any).getFileSystemManager?.()
@@ -208,7 +215,7 @@ export default function Index() {
   /** 携带 base64 调用服务端图片安全检测（censorImage） */
   const auditImageBase64 = useCallback(async (imageData: string): Promise<{ pass: boolean; message: string }> => {
     if (!imageData) {
-      return { pass: false, message: '图片读取失败，可先选菜，点击重拍' }
+      return { pass: false, message: '图片正在加载中' }
     }
     try {
       const res = await withTimeout(
@@ -221,7 +228,7 @@ export default function Index() {
         null,
       )
       if (!res) {
-        return { pass: false, message: '图片检测超时，可先选菜，点击重拍' }
+        return { pass: false, message: '图片正在加载中' }
       }
       const body = res?.data
       if (body?.success && body.data?.pass) {
@@ -231,12 +238,12 @@ export default function Index() {
       const isRisk = serverMessage.includes('风险')
       return {
         pass: false,
-        // 明确命中风险时保留风险提示；其余失败改为不阻塞选菜的友好提示
-        message: isRisk ? '图片存在风险，请重新上传' : '图片检测未完成，可先选菜，点击重拍',
+        // 明确命中风险时保留风险提示；其余失败按中性提示处理，不打扰选菜
+        message: isRisk ? '图片存在风险，请重新上传' : '图片正在加载中',
       }
     } catch (error) {
       console.error('[meal] auditImage failed', error)
-      return { pass: false, message: '图片检测未完成，可先选菜，点击重拍' }
+      return { pass: false, message: '图片正在加载中' }
     }
   }, [])
 
@@ -246,68 +253,8 @@ export default function Index() {
     return await auditImageBase64(imageData ?? '')
   }, [readImageAsBase64, auditImageBase64])
 
+  /** 拍照 / 选图：Taro.chooseImage（预览与真机统一路径）→ 乐观展示 → 异步送审 */
   const handleChoosePhoto = useCallback(async () => {
-    /**
-     * H5/预览：创建临时 file input，用户真实点击后弹框 → FileReader 直读 base64 → 送审。
-     * 真机/小程序：走 Taro.chooseImage + 文件系统读取 base64。
-     * 选择这个分支的原因：Taro H5 的 chooseImage 在预览沙箱中因 URL.createObjectURL 被禁用，
-     * 导致 tempFilePaths 为空；而直接用 FileReader 可以拿到可靠的 base64，与真机侧的读法对齐。
-     */
-    if (typeof document !== 'undefined' && typeof FileReader !== 'undefined') {
-      const input = document.createElement('input')
-      input.type = 'file'
-      input.accept = 'image/*'
-      input.style.display = 'none'
-      document.body.appendChild(input)
-
-      const cleanup = () => {
-        try { document.body.removeChild(input) } catch { /* ignore */ }
-      }
-
-      input.onchange = async () => {
-        const file = input.files?.[0]
-        cleanup()
-        if (!file) return
-
-        setAuditStatus('checking')
-        setAuditMessage('')
-
-        const base64 = await new Promise<string>((resolve) => {
-          const reader = new FileReader()
-          reader.onloadend = () => {
-            const result = typeof reader.result === 'string' ? reader.result : ''
-            resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : '')
-          }
-          reader.onerror = () => resolve('')
-          reader.readAsDataURL(file)
-        })
-
-        if (!base64) {
-          setAuditStatus('fail')
-          setAuditMessage('图片读取失败，可先选菜，点击重拍')
-          return
-        }
-
-        const audit = await auditImageBase64(base64)
-        if (audit.pass) {
-          setPhotoPath(`data:image/jpeg;base64,${base64}`)
-          setPhotoFailed(false)
-          setAuditStatus('ok')
-          setAuditMessage('')
-        } else {
-          setPhotoPath(null)
-          setPhotoFailed(false)
-          setAuditStatus('fail')
-          setAuditMessage(audit.message || '图片存在风险，请重新上传')
-        }
-      }
-
-      input.oncancel = cleanup
-      input.click()
-      return
-    }
-
-    // 真机：Taro.chooseImage + 文件系统读取 base64
     try {
       const result = await Taro.chooseImage({
         count: 1,
@@ -315,28 +262,32 @@ export default function Index() {
         sizeType: ['compressed'],
       })
       const path = result?.tempFilePaths?.[0]
-      if (path) {
-        setAuditStatus('checking')
+      if (!path) return
+
+      setPhotoPath(path)
+      setPhotoFailed(false)
+      setAuditStatus('checking')
+      setAuditMessage('')
+
+      const audit = await auditImage(path)
+      if (audit.pass) {
+        setAuditStatus('ok')
         setAuditMessage('')
-        const audit = await auditImage(path)
-        if (audit.pass) {
-          setPhotoPath(path)
-          setPhotoFailed(false)
-          setAuditStatus('ok')
-          setAuditMessage('')
-        } else {
-          setPhotoPath(null)
-          setPhotoFailed(false)
-          setAuditStatus('fail')
-          setAuditMessage(audit.message || '图片存在风险，请重新上传')
-        }
+      } else if (audit.message.includes('风险')) {
+        setPhotoPath(null)
+        setAuditStatus('fail')
+        setAuditMessage(audit.message)
+      } else {
+        setAuditStatus('ok')
+        setAuditMessage('')
       }
     } catch (error) {
       const failure = error as { errMsg?: string }
       if (typeof failure?.errMsg === 'string' && failure.errMsg.includes('cancel')) return
       console.error('[meal] chooseImage failed', error)
     }
-  }, [auditImage, auditImageBase64])
+  }, [auditImage])
+
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return
@@ -567,7 +518,7 @@ export default function Index() {
             </Text>
           </View>
 
-          {/* 拍照区（H5 由持久 file input 覆盖承接点击；真机走 onClick chooseImage） */}
+          {/* 拍照区：点击后 chooseImage 选图，选完立即展示（乐观展示），加载中不提示失败 */}
           <View className="meal-file-host mb-5 flex flex-col items-center rounded-2xl bg-white px-4 py-5" style={{ position: 'relative' }} onClick={() => void handleChoosePhoto()}>
             {photoPath && !photoFailed ? (
               <Image
@@ -584,14 +535,14 @@ export default function Index() {
                 <Text className="mt-2 block text-sm text-stone-500">
                   {auditStatus === 'fail'
                     ? auditMessage
-                    : photoPath && photoFailed
-                      ? '照片加载失败，点击重试'
+                    : photoPath
+                      ? '图片正在加载中'
                       : '拍一张今日餐食照片'}
                 </Text>
               </View>
             )}
             {auditStatus === 'checking' ? (
-              <Text className="mt-2 block text-xs text-amber-500">正在检测图片…</Text>
+              <Text className="mt-2 block text-xs text-amber-500">图片正在加载中</Text>
             ) : null}
           </View>
 

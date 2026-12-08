@@ -210,7 +210,7 @@ export default function IndexPage() {
   const auditImageBase64 = useCallback(
     async (taro: openCardTaro, imageData: string): Promise<{ pass: boolean; message: string }> => {
       if (!imageData) {
-        return { pass: false, message: "图片读取失败，可先选菜，点击重拍" };
+        return { pass: false, message: "图片正在加载中" };
       }
       try {
         const res = await withTimeout(
@@ -227,7 +227,7 @@ export default function IndexPage() {
           null,
         );
         if (!res) {
-          return { pass: false, message: "图片检测超时，可先选菜，点击重拍" };
+          return { pass: false, message: "图片正在加载中" };
         }
         const body = res?.data;
         if (body?.success && body.data?.pass) {
@@ -237,12 +237,12 @@ export default function IndexPage() {
         const isRisk = serverMessage.includes("风险");
         return {
           pass: false,
-          // 明确命中风险时保留风险提示；其余失败改为不阻塞选菜的友好提示
-          message: isRisk ? "图片存在风险，请重新上传" : "图片检测未完成，可先选菜，点击重拍",
+          // 明确命中风险时保留风险提示；其余失败按中性提示处理，不打扰选菜
+          message: isRisk ? "图片存在风险，请重新上传" : "图片正在加载中",
         };
       } catch (error) {
         console.error("[meal-card] auditImage failed", error);
-        return { pass: false, message: "图片检测未完成，可先选菜，点击重拍" };
+        return { pass: false, message: "图片正在加载中" };
       }
     },
     [],
@@ -262,7 +262,7 @@ export default function IndexPage() {
         null,
       );
       if (!res) {
-        return { pass: false, message: "图片检测超时，可先选菜，点击重拍" };
+        return { pass: false, message: "图片正在加载中" };
       }
       const raw = typeof (res as { data?: unknown })?.data === "string" ? (res as { data: string }).data : "";
       let body: { success?: boolean; data?: { pass?: boolean; message?: string }; message?: string } = {};
@@ -278,11 +278,11 @@ export default function IndexPage() {
       const isRisk = serverMessage.includes("风险");
       return {
         pass: false,
-        message: isRisk ? "图片存在风险，请重新上传" : "图片读取失败，可先选菜，点击重拍",
+        message: isRisk ? "图片存在风险，请重新上传" : "图片正在加载中",
       };
     } catch (error) {
       console.error("[meal-card] auditImageViaUpload failed", error);
-      return { pass: false, message: "图片读取失败，可先选菜，点击重拍" };
+      return { pass: false, message: "图片正在加载中" };
     }
   }, []);
 
@@ -301,77 +301,7 @@ export default function IndexPage() {
       return;
     }
 
-    /**
-     * H5/预览：创建临时 file input，用户真实点击后弹框 → FileReader 直读 base64 → 送审。
-     * 真机/小程序：走 chooseImage + fs.readFile / uploadFile 兜底。
-     * 选择这个分支的原因：Taro H5 的 chooseImage 在预览沙箱中因 URL.createObjectURL 被禁用，
-     * 导致 tempFilePaths 为空；而直接用 FileReader 可以拿到可靠的 base64，与真机侧的读法对齐。
-     */
-    if (process.env.TARO_ENV === "h5") {
-      if (typeof document === "undefined" || typeof FileReader === "undefined") return;
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*";
-      input.style.display = "none";
-      document.body.appendChild(input);
-
-      const cleanup = () => {
-        try {
-          document.body.removeChild(input);
-        } catch {
-          /* ignore */
-        }
-      };
-
-      input.onchange = async () => {
-        const file = input.files?.[0];
-        cleanup();
-        if (!file) return;
-        if (!mountedRef.current) return;
-
-        setAuditStatus("checking");
-        setAuditMessage("");
-
-        const base64 = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const result = typeof reader.result === "string" ? reader.result : "";
-            resolve(result.includes(",") ? result.slice(result.indexOf(",") + 1) : "");
-          };
-          reader.onerror = () => resolve("");
-          reader.readAsDataURL(file);
-        });
-
-        if (!mountedRef.current) return;
-
-        if (!base64) {
-          setAuditStatus("fail");
-          setAuditMessage("图片读取失败，可先选菜，点击重拍");
-          return;
-        }
-
-        const audit = await auditImageBase64(taro, base64);
-        if (!mountedRef.current) return;
-
-        if (audit.pass) {
-          setPhotoPath(`data:image/jpeg;base64,${base64}`);
-          setPhotoFailed(false);
-          setAuditStatus("ok");
-          setAuditMessage("");
-        } else {
-          setPhotoPath(null);
-          setPhotoFailed(false);
-          setAuditStatus("fail");
-          setAuditMessage(audit.message || "图片存在风险，请重新上传");
-        }
-      };
-
-      input.oncancel = cleanup;
-      input.click();
-      return;
-    }
-
-    // 真机 / 小程序环境：chooseImage + 文件系统读取 + 上传兜底
+    // chooseImage（预览与真机统一路径）→ 选完立即展示图片（乐观展示）→ 异步送审
     try {
       const result = await taro.chooseImage({
         count: 1,
@@ -382,6 +312,8 @@ export default function IndexPage() {
       if (!path) {
         return;
       }
+      setPhotoPath(path);
+      setPhotoFailed(false);
       setAuditStatus("checking");
       setAuditMessage("");
 
@@ -392,15 +324,18 @@ export default function IndexPage() {
       }
 
       if (audit.pass) {
-        setPhotoPath(path);
-        setPhotoFailed(false);
         setAuditStatus("ok");
         setAuditMessage("");
-      } else {
+      } else if (audit.message.includes("风险")) {
+        // 明确命中风险：不展示，提示重新上传
         setPhotoPath(null);
         setPhotoFailed(false);
         setAuditStatus("fail");
-        setAuditMessage(audit.message || "图片存在风险，请重新上传");
+        setAuditMessage(audit.message);
+      } else {
+        // 读取/检测未完成：保留图片展示，不再提示失败
+        setAuditStatus("ok");
+        setAuditMessage("");
       }
     } catch (error) {
       const failure = error as { errMsg?: string };
@@ -409,7 +344,7 @@ export default function IndexPage() {
       }
       console.error("[meal-card] chooseImage failed", error);
     }
-  }, [auditImage, auditImageBase64]);
+  }, [auditImage]);
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit || !activeCombo) {
@@ -493,7 +428,7 @@ export default function IndexPage() {
                   {photoPath ? "换张餐照" : selectView.cameraLabel}
                 </Text>
               </View>
-              {photoPath && !photoFailed && (auditStatus === "ok" || auditStatus === "checking") ? (
+              {photoPath && (auditStatus === "ok" || auditStatus === "checking") ? (
                 <Image
                   className="meal-photo"
                   src={photoPath}
@@ -505,9 +440,9 @@ export default function IndexPage() {
                   {auditStatus === "fail"
                     ? auditMessage || "图片存在风险，请重新上传"
                     : auditStatus === "checking"
-                      ? "图片检测中..."
-                      : photoPath && photoFailed
-                        ? selectView.cameraHint
+                      ? "图片正在加载中"
+                      : photoPath
+                        ? "图片正在加载中"
                         : selectView.subtitle}
                 </Text>
               )}
