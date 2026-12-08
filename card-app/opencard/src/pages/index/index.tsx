@@ -206,22 +206,110 @@ export default function IndexPage() {
     [],
   );
 
-  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
-  const auditImage = useCallback(async (taro: openCardTaro, path: string) => {
-    const imageData = await readImageAsBase64(taro, path);
-    if (!imageData) {
-      return { pass: false, message: "图片读取失败，可先选菜，点击重拍" };
+  /**
+   * 浏览器 / 预览环境选图：原生 input + FileReader 直读 base64。
+   * 预览环境禁用 URL.createObjectURL，chooseImage 拿不到可用路径，故绕开。
+   */
+  const pickImageInBrowser = useCallback(async (): Promise<{
+    displaySrc: string
+    base64: string
+  } | null> => {
+    if (typeof document === "undefined" || typeof FileReader === "undefined") {
+      return null;
     }
+    return await new Promise((resolve) => {
+      try {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*";
+        input.style.position = "fixed";
+        input.style.top = "-4000px";
+        input.style.left = "-3000px";
+        input.style.opacity = "0";
+        const cleanupInput = () => {
+          try {
+            document.body.removeChild(input);
+          } catch {
+            // 忽略清理异常
+          }
+        };
+        input.onchange = () => {
+          const file = input.files?.[0];
+          cleanupInput();
+          if (!file) {
+            resolve(null);
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = typeof reader.result === "string" ? reader.result : "";
+            const base64 = result.includes(",") ? result.slice(result.indexOf(",") + 1) : "";
+            resolve(base64 ? { displaySrc: result, base64 } : null);
+          };
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        };
+        document.body.appendChild(input);
+        input.click();
+        // 兜底清理：长时间未选择时移除隐藏节点
+        setTimeout(cleanupInput, 10 * 60 * 1000);
+      } catch {
+        resolve(null);
+      }
+    });
+  }, []);
+
+  /** 携带 base64 调用服务端图片安全检测（censorImage） */
+  const auditImageBase64 = useCallback(
+    async (taro: openCardTaro, imageData: string): Promise<{ pass: boolean; message: string }> => {
+      if (!imageData) {
+        return { pass: false, message: "图片读取失败，可先选菜，点击重拍" };
+      }
+      try {
+        const res = await withTimeout(
+          Network.request<{
+            success: boolean;
+            data?: { pass?: boolean; message?: string };
+            message?: string;
+          }>(taro, {
+            url: "/api/meal/audit-image",
+            method: "POST",
+            data: { image_data: imageData },
+          }),
+          AUDIT_TIMEOUT_MS,
+          null,
+        );
+        if (!res) {
+          return { pass: false, message: "图片检测超时，可先选菜，点击重拍" };
+        }
+        const body = res?.data;
+        if (body?.success && body.data?.pass) {
+          return { pass: true, message: "" };
+        }
+        const serverMessage = body?.message ?? body?.data?.message ?? "";
+        const isRisk = serverMessage.includes("风险");
+        return {
+          pass: false,
+          // 明确命中风险时保留风险提示；其余失败改为不阻塞选菜的友好提示
+          message: isRisk ? "图片存在风险，请重新上传" : "图片检测未完成，可先选菜，点击重拍",
+        };
+      } catch (error) {
+        console.error("[meal-card] auditImage failed", error);
+        return { pass: false, message: "图片检测未完成，可先选菜，点击重拍" };
+      }
+    },
+    [],
+  );
+
+  /** fs 读不到 base64 时，用 uploadFile multipart 直传送审（真机 OpenCard 无文件系统能力时的兜底） */
+  const auditImageViaUpload = useCallback(async (taro: openCardTaro, path: string): Promise<{ pass: boolean; message: string }> => {
     try {
+      const base = typeof PROJECT_DOMAIN === "string" ? PROJECT_DOMAIN : "";
       const res = await withTimeout(
-        Network.request<{
-          success: boolean;
-          data?: { pass?: boolean; message?: string };
-          message?: string;
-        }>(taro, {
-          url: "/api/meal/audit-image",
-          method: "POST",
-          data: { image_data: imageData },
+        Network.uploadFile(taro, {
+          url: `${base}/api/meal/audit-image-upload`,
+          filePath: path,
+          name: "file",
         }),
         AUDIT_TIMEOUT_MS,
         null,
@@ -229,7 +317,13 @@ export default function IndexPage() {
       if (!res) {
         return { pass: false, message: "图片检测超时，可先选菜，点击重拍" };
       }
-      const body = res?.data;
+      const raw = typeof (res as { data?: unknown })?.data === "string" ? (res as { data: string }).data : "";
+      let body: { success?: boolean; data?: { pass?: boolean; message?: string }; message?: string } = {};
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        body = {};
+      }
       if (body?.success && body.data?.pass) {
         return { pass: true, message: "" };
       }
@@ -237,20 +331,54 @@ export default function IndexPage() {
       const isRisk = serverMessage.includes("风险");
       return {
         pass: false,
-        // 明确命中风险时保留风险提示；其余失败改为不阻塞选菜的友好提示
-        message: isRisk ? "图片存在风险，请重新上传" : "图片检测未完成，可先选菜，点击重拍",
+        message: isRisk ? "图片存在风险，请重新上传" : "图片读取失败，可先选菜，点击重拍",
       };
     } catch (error) {
-      console.error("[meal-card] auditImage failed", error);
-      return { pass: false, message: "图片检测未完成，可先选菜，点击重拍" };
+      console.error("[meal-card] auditImageViaUpload failed", error);
+      return { pass: false, message: "图片读取失败，可先选菜，点击重拍" };
     }
-  }, [readImageAsBase64]);
+  }, []);
+
+  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
+  const auditImage = useCallback(async (taro: openCardTaro, path: string) => {
+    const imageData = await readImageAsBase64(taro, path);
+    if (imageData) {
+      return await auditImageBase64(taro, imageData);
+    }
+    return await auditImageViaUpload(taro, path);
+  }, [readImageAsBase64, auditImageBase64, auditImageViaUpload]);
 
   const handlePickPhoto = useCallback(async () => {
     const taro = taroRef.current;
     if (!taro) {
       return;
     }
+    // H5 / 浏览器预览：chooseImage 依赖的 URL.createObjectURL 被禁用，改用原生 input + FileReader 直读
+    if (typeof document !== "undefined" && typeof FileReader !== "undefined") {
+      const picked = await pickImageInBrowser();
+      if (!picked) {
+        return;
+      }
+      setAuditStatus("checking");
+      setAuditMessage("");
+      const audit = await auditImageBase64(taro, picked.base64);
+      if (!mountedRef.current) {
+        return;
+      }
+      if (audit.pass) {
+        setPhotoPath(picked.displaySrc);
+        setPhotoFailed(false);
+        setAuditStatus("ok");
+        setAuditMessage("");
+      } else {
+        setPhotoPath(null);
+        setPhotoFailed(false);
+        setAuditStatus("fail");
+        setAuditMessage(audit.message || "图片存在风险，请重新上传");
+      }
+      return;
+    }
+    // 真机：chooseImage + 文件系统读取 base64
     try {
       const result = await taro.chooseImage({
         count: 1,
@@ -290,7 +418,7 @@ export default function IndexPage() {
       }
       console.error("[meal-card] chooseImage failed", error);
     }
-  }, [auditImage]);
+  }, [pickImageInBrowser, auditImageBase64, auditImage]);
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit || !activeCombo) {

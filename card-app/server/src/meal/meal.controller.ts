@@ -3,6 +3,15 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { MealService } from './meal.service';
 import { FOOD_TAGS, MOOD_TAGS, COMBOS } from '../card-data/meal-matrix';
 
+function resolveDelegateToken(
+  delegateToken?: string,
+  authorization?: string,
+): string | undefined {
+  if (delegateToken && delegateToken.trim()) return delegateToken.trim();
+  const m = typeof authorization === 'string' ? authorization.match(/^\s*Bearer\s+(.+)$/i) : null;
+  return m?.[1]?.trim() || undefined;
+}
+
 @Controller('api')
 export class MealController {
   constructor(private readonly mealService: MealService) {}
@@ -13,15 +22,16 @@ export class MealController {
   async auditImage(
     @Body() body: { image_data?: string } | undefined,
     @Headers('x-dy-delegatetoken') delegateToken?: string,
+    @Headers('authorization') authorization?: string,
   ): Promise<{
     success: boolean;
     data?: { pass: boolean; message?: string };
     message?: string;
   }> {
     const imageData = typeof body?.image_data === 'string' ? body.image_data : '';
-    const result = await this.mealService.auditImage(imageData, delegateToken);
+    const token = resolveDelegateToken(delegateToken, authorization);
+    const result = await this.mealService.auditImage(imageData, token);
     if (!result.pass) {
-      // 审核未完成或明确命中违规，都阻断后续流程，前端展示 message
       return {
         success: false,
         data: result,
@@ -41,6 +51,7 @@ export class MealController {
   async auditImageUpload(
     @UploadedFile() file?: Express.Multer.File,
     @Headers('x-dy-delegatetoken') delegateToken?: string,
+    @Headers('authorization') authorization?: string,
   ): Promise<{
     success: boolean;
     data?: { pass: boolean; message?: string };
@@ -50,7 +61,8 @@ export class MealController {
       return { success: false, data: { pass: false, message: '未接收到图片文件，请重新上传' }, message: '未接收到图片文件，请重新上传' };
     }
     const imageData = file.buffer.toString('base64');
-    const result = await this.mealService.auditImage(imageData, delegateToken);
+    const token = resolveDelegateToken(delegateToken, authorization);
+    const result = await this.mealService.auditImage(imageData, token);
     if (!result.pass) {
       return { success: false, data: result, message: result.message };
     }

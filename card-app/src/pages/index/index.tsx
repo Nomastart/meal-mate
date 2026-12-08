@@ -205,9 +205,61 @@ export default function Index() {
     })
   }, [])
 
-  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
-  const auditImage = useCallback(async (path: string): Promise<{ pass: boolean; message: string }> => {
-    const imageData = await readImageAsBase64(path)
+  /**
+   * 浏览器 / H5 预览环境选图：原生 input + FileReader 直读 base64。
+   * 预览环境禁用 URL.createObjectURL，Taro.chooseImage 拿不到可用路径，故绕开。
+   */
+  const pickImageInBrowser = useCallback(async (): Promise<{
+    displaySrc: string
+    base64: string
+  } | null> => {
+    if (typeof document === 'undefined' || typeof FileReader === 'undefined') {
+      return null
+    }
+    return await new Promise((resolve) => {
+      try {
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = 'image/*'
+        input.style.position = 'fixed'
+        input.style.top = '-4000px'
+        input.style.left = '-3000px'
+        input.style.opacity = '0'
+        const cleanupInput = () => {
+          try {
+            document.body.removeChild(input)
+          } catch {
+            // 忽略清理异常
+          }
+        }
+        input.onchange = () => {
+          const file = input.files?.[0]
+          cleanupInput()
+          if (!file) {
+            resolve(null)
+            return
+          }
+          const reader = new FileReader()
+          reader.onload = () => {
+            const result = typeof reader.result === 'string' ? reader.result : ''
+            const base64 = result.includes(',') ? result.slice(result.indexOf(',') + 1) : ''
+            resolve(base64 ? { displaySrc: result, base64 } : null)
+          }
+          reader.onerror = () => resolve(null)
+          reader.readAsDataURL(file)
+        }
+        document.body.appendChild(input)
+        input.click()
+        // 兜底清理：长时间未选择时移除隐藏节点
+        setTimeout(cleanupInput, 10 * 60 * 1000)
+      } catch {
+        resolve(null)
+      }
+    })
+  }, [])
+
+  /** 携带 base64 调用服务端图片安全检测（censorImage） */
+  const auditImageBase64 = useCallback(async (imageData: string): Promise<{ pass: boolean; message: string }> => {
     if (!imageData) {
       return { pass: false, message: '图片读取失败，可先选菜，点击重拍' }
     }
@@ -239,9 +291,37 @@ export default function Index() {
       console.error('[meal] auditImage failed', error)
       return { pass: false, message: '图片检测未完成，可先选菜，点击重拍' }
     }
-  }, [readImageAsBase64])
+  }, [])
+
+  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
+  const auditImage = useCallback(async (path: string): Promise<{ pass: boolean; message: string }> => {
+    const imageData = await readImageAsBase64(path)
+    return await auditImageBase64(imageData ?? '')
+  }, [readImageAsBase64, auditImageBase64])
 
   const handleChoosePhoto = useCallback(async () => {
+    // H5 / 浏览器预览：chooseImage 依赖的 URL.createObjectURL 被禁用，改用原生 input + FileReader 直读
+    if (typeof document !== 'undefined' && typeof FileReader !== 'undefined') {
+      const picked = await pickImageInBrowser()
+      if (!picked) return
+      setAuditStatus('checking')
+      setAuditMessage('')
+      const audit = await auditImageBase64(picked.base64)
+      if (audit.pass) {
+        setPhotoPath(picked.displaySrc)
+        setPhotoFailed(false)
+        setAuditStatus('ok')
+        setAuditMessage('')
+      } else {
+        // 风险内容不展示：清除本地路径，仅保留提示文案
+        setPhotoPath(null)
+        setPhotoFailed(false)
+        setAuditStatus('fail')
+        setAuditMessage(audit.message || '图片存在风险，请重新上传')
+      }
+      return
+    }
+    // 真机：Taro.chooseImage + 文件系统读取 base64
     try {
       const result = await Taro.chooseImage({
         count: 1,
@@ -271,7 +351,7 @@ export default function Index() {
       if (typeof failure?.errMsg === 'string' && failure.errMsg.includes('cancel')) return
       console.error('[meal] chooseImage failed', error)
     }
-  }, [auditImage])
+  }, [pickImageInBrowser, auditImageBase64, auditImage])
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return

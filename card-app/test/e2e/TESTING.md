@@ -16,7 +16,7 @@
 - **Feed 卡 readyText**：卡片选择态固定显示 `今天吃的是什么？`，用作 `page.open('feed', { readyText })` 的就绪信号。宿主标题 `生成今日下饭搭子` 不在卡片文本中（由宿主渲染），不能用 `toContainAllText` 断言。
 - **卡片控件 ariaLabel 生效**：OpenCard/Lynx 中 `View` 的驼峰 `ariaLabel` 被识别为控件名，可用 `getByRole('button', { name })` 精确匹配。落地页（WebView/Taro H5）中 `ariaLabel` 不生效，控件名为子 `Text` 文本拼接，需用 `exact:false` 部分匹配。
 - **落地页海报 Canvas**：Canvas 2D 的 `useCanvas2D` hook 在页面加载时由 `useReady` 自动初始化；条件渲染的画布必须始终渲染在海报态，否则 `canvasInitFailed` 为 true 时画布不挂载导致永久失败。海报态用 `initCanvas()` 从 phase useEffect 重试。
-- **图片审核流程（审核驳回修复）**：用户拍照/上传餐照后，前端用 `Taro.getFileSystemManager().readFile` 读 base64（卡片侧经 `taro.getFileSystemManager?.()` 运行时兜底，OpenCard manifest 未列），POST `/api/meal/audit-image`（JSON `image_data`），服务端调 `censorImage`（`ma.openapi.pictureDetectV2`）送审。明确命中 `hit=true` 或读不到 base64 时：清空本地 photoPath（不展示），在拍照区文案位显示 `图片存在风险，请重新上传` 或 `审核未完成，请稍后重试`；审核通过才展示照片。H5 预览环境无文件系统 API，预览下上传照片会走"审核未完成"分支——这是预期行为，不算缺陷。
+- **图片审核流程（审核驳回修复）**：用户拍照/上传餐照后，前端读 base64（真机：`Taro.getFileSystemManager().readFile`，OpenCard 真机 fs 不可用时自动降级 `Network.uploadFile` multipart 直传 `/api/meal/audit-image-upload`；H5/预览：原生 `<input type=file>` + `FileReader.readAsDataURL` 直读 base64），POST `/api/meal/audit-image`（JSON `image_data`），服务端调 `censorImage`（`ma.openapi.pictureDetectV2`）送审，凭证用代理注入的 `x-dy-delegatetoken`（`Authorization: Bearer` 兜底）。明确命中 `hit=true` 或读不到 base64 时：清空本地 photoPath（不展示），拍照区文案位显示 `图片存在风险，请重新上传` 或 `审核未完成，请稍后重试`；审核通过才展示照片。**预览环境禁用 `URL.createObjectURL`，`Taro.chooseImage`（H5 版内部依赖它）拿不到可用路径，必须走原生 input + FileReader 分支**——检测方式 `typeof document !== 'undefined' && typeof FileReader !== 'undefined'`。E2E 无法自动化文件选择框，上传链路用"构造 File + 同一读取/送审函数"或手工验证。
 - **随机结果集合**：换搭子后 15 种组合方向文案为固定枚举，断言用 `waitForAnyText([...15个方向])`。
 
 ## 当前测试计划
