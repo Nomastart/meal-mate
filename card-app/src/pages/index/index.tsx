@@ -247,10 +247,66 @@ export default function Index() {
   }, [readImageAsBase64, auditImageBase64])
 
   const handleChoosePhoto = useCallback(async () => {
-    // H5/浏览器预览：由持久 file input 直接承接点击（合成 click 不会弹文件框），这里不做处理
+    /**
+     * H5/预览：创建临时 file input，用户真实点击后弹框 → FileReader 直读 base64 → 送审。
+     * 真机/小程序：走 Taro.chooseImage + 文件系统读取 base64。
+     * 选择这个分支的原因：Taro H5 的 chooseImage 在预览沙箱中因 URL.createObjectURL 被禁用，
+     * 导致 tempFilePaths 为空；而直接用 FileReader 可以拿到可靠的 base64，与真机侧的读法对齐。
+     */
     if (typeof document !== 'undefined' && typeof FileReader !== 'undefined') {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = 'image/*'
+      input.style.display = 'none'
+      document.body.appendChild(input)
+
+      const cleanup = () => {
+        try { document.body.removeChild(input) } catch { /* ignore */ }
+      }
+
+      input.onchange = async () => {
+        const file = input.files?.[0]
+        cleanup()
+        if (!file) return
+
+        setAuditStatus('checking')
+        setAuditMessage('')
+
+        const base64 = await new Promise<string>((resolve) => {
+          const reader = new FileReader()
+          reader.onloadend = () => {
+            const result = typeof reader.result === 'string' ? reader.result : ''
+            resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : '')
+          }
+          reader.onerror = () => resolve('')
+          reader.readAsDataURL(file)
+        })
+
+        if (!base64) {
+          setAuditStatus('fail')
+          setAuditMessage('图片读取失败，可先选菜，点击重拍')
+          return
+        }
+
+        const audit = await auditImageBase64(base64)
+        if (audit.pass) {
+          setPhotoPath(`data:image/jpeg;base64,${base64}`)
+          setPhotoFailed(false)
+          setAuditStatus('ok')
+          setAuditMessage('')
+        } else {
+          setPhotoPath(null)
+          setPhotoFailed(false)
+          setAuditStatus('fail')
+          setAuditMessage(audit.message || '图片存在风险，请重新上传')
+        }
+      }
+
+      input.oncancel = cleanup
+      input.click()
       return
     }
+
     // 真机：Taro.chooseImage + 文件系统读取 base64
     try {
       const result = await Taro.chooseImage({
@@ -269,7 +325,6 @@ export default function Index() {
           setAuditStatus('ok')
           setAuditMessage('')
         } else {
-          // 风险内容不展示：清除本地路径，仅保留提示文案
           setPhotoPath(null)
           setPhotoFailed(false)
           setAuditStatus('fail')
@@ -281,72 +336,12 @@ export default function Index() {
       if (typeof failure?.errMsg === 'string' && failure.errMsg.includes('cancel')) return
       console.error('[meal] chooseImage failed', error)
     }
-  }, [auditImage])
+  }, [auditImage, auditImageBase64])
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return
     void fetchReport(selectedFood!, selectedMood!)
   }, [canSubmit, selectedFood, selectedMood, fetchReport])
-
-  /**
-   * 持久挂载的隐藏 file input。
-   * H5/预览环境下 input 覆盖在拍照区上方，用户直接点击 input → trusted event → 文件框弹出。
-   * JS 合成 click(input.click()) 在 Chrome 中不会弹文件框，必须用户直接点 input。
-   * Taro H5 的 View 不转发 ref 到 DOM，改用 querySelector 定位拍照区。
-   */
-  useEffect(() => {
-    if (typeof document === 'undefined' || typeof FileReader === 'undefined') return
-    if (phase !== 'input') return
-    const host = document.querySelector('.meal-file-host') as HTMLElement | null
-    console.log('[fileHost] phase:', phase, 'host:', host ? 'found' : 'NOT FOUND',
-      'body:', typeof document.body, 'allEls:', document.querySelectorAll('*').length,
-      'byClass2:', document.querySelectorAll('.rounded-2xl').length,
-      'ttViews:', document.querySelectorAll('tt-view, tt-_-view, taro-view-core').length)
-    if (!host || (host as any)._fileInput) return
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = 'image/*'
-    input.style.position = 'absolute'
-    input.style.top = '0'
-    input.style.left = '0'
-    input.style.width = '100%'
-    input.style.height = '100%'
-    input.style.opacity = '0'
-    input.style.cursor = 'pointer'
-    input.style.zIndex = '10'
-    input.onchange = async () => {
-      const file = input.files?.[0]
-      input.value = ''
-      if (!file) return
-      const reader = new FileReader()
-      reader.onload = async () => {
-        const result = typeof reader.result === 'string' ? reader.result : ''
-        const base64 = result.includes(',') ? result.slice(result.indexOf(',') + 1) : ''
-        if (!base64) return
-        setAuditStatus('checking')
-        setAuditMessage('')
-        const audit = await auditImageBase64(base64)
-        if (audit.pass) {
-          setPhotoPath(result)
-          setPhotoFailed(false)
-          setAuditStatus('ok')
-          setAuditMessage('')
-        } else {
-          setPhotoPath(null)
-          setPhotoFailed(false)
-          setAuditStatus('fail')
-          setAuditMessage(audit.message || '图片存在风险，请重新上传')
-        }
-      }
-      reader.readAsDataURL(file)
-    }
-    host.appendChild(input)
-    ;(host as any)._fileInput = input
-    return () => {
-      try { host.removeChild(input) } catch { /* ignore */ }
-      ;(host as any)._fileInput = null
-    }
-  }, [phase, auditImageBase64])
 
   const handleReroll = useCallback(() => {
     if (!options) return
