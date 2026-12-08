@@ -44,6 +44,15 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
   });
 }
 
+/** 美食背景图池：每次加载随机选一张，营造"每次刷新换个下饭场景"的体验 */
+const MEAL_BG_IMAGES = [
+  "https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/1a1f7342fb98.png",
+  "https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/f48e4a86fd31.jpeg",
+  "https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/9d1fb26b9671.jpeg",
+  "https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/134454932b7b.jpeg",
+  "https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/842ecbceee6b.jpeg",
+];
+
 export default function IndexPage() {
   const taroRef = useRef<openCardTaro>();
   const mountedRef = useRef(true);
@@ -395,8 +404,15 @@ export default function IndexPage() {
     ? `今日搭配：${selectedFoodTag.label} × ${selectedMoodTag.label}`
     : "";
 
+  /** 每次加载随机选一张美食背景图（刷新/重新进入会换） */
+  const bgImageUrl = useMemo(() => {
+    return MEAL_BG_IMAGES[Math.floor(Math.random() * MEAL_BG_IMAGES.length)];
+  }, []);
+
   return (
     <View className="widget-root">
+      <Image className="widget-bg-image" src={bgImageUrl} mode="aspectFill" />
+      <View className="widget-bg-overlay" />
       <View
         className="widget-body"
         __lynx_timing_flag="__lynx_timing_actual_fmp"

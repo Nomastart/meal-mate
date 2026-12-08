@@ -5,10 +5,10 @@ page {
 :root {
   font-size: 16px !important;
   --text-primary: rgba(255, 244, 224, 1);
-  --text-secondary: rgba(255, 236, 210, 0.8);
-  --text-tertiary: rgba(255, 228, 196, 0.62);
-  --text-quaternary: rgba(255, 220, 184, 0.42);
-  --text-disabled: rgba(255, 220, 184, 0.24);
+  --text-secondary: rgba(255, 240, 220, 0.88);
+  --text-tertiary: rgba(255, 236, 216, 0.78);
+  --text-quaternary: rgba(255, 230, 206, 0.58);
+  --text-disabled: rgba(255, 226, 198, 0.32);
   --text-inverse: rgba(58, 32, 14, 1);
   --line-primary: rgba(255, 186, 118, 0.68);
   --line-default: rgba(255, 214, 168, 0.22);
@@ -16,11 +16,11 @@ page {
   --bg-primary: rgba(255, 178, 92, 0.26);
   --bg-default: rgba(255, 190, 130, 0.16);
   --bg-subtle: rgba(255, 198, 140, 0.09);
-  --item-bg: var(--bg-subtle);
+  --item-bg: rgba(255, 214, 168, 0.14);
   --item-border: var(--line-default);
   --item-text: var(--text-secondary);
-  --item-selected-bg: var(--bg-primary);
-  --item-selected-border: var(--line-primary);
+  --item-selected-bg: rgba(255, 178, 92, 0.38);
+  --item-selected-border: rgba(255, 186, 118, 0.92);
   --item-selected-text: var(--text-primary);
   --result-bg: rgba(255, 178, 92, 0.18);
   --result-border: rgba(255, 186, 118, 0.42);
