@@ -4,9 +4,10 @@ import { AppService } from './app.service';
 import { LoggerMiddleware } from './logger.middleware';
 import { CardDataModule } from './card-data/card-data.module';
 import { MealModule } from './meal/meal.module';
+import { CommonModule } from './common/common.module';
 
 @Module({
-  imports: [CardDataModule, MealModule],
+  imports: [CommonModule, CardDataModule, MealModule],
   controllers: [AppController, HealthController],
   providers: [AppService],
 })

@@ -15,7 +15,8 @@ export class CardDataController {
   getDyCardData(
     @Headers('x-tt-openid') openId?: string,
     @Headers('x-dy-delegatetoken') delegateToken?: string,
+    @Headers('x-tt-device-id') deviceId?: string,
   ): Promise<{ success: boolean; data: string }> {
-    return this.cardDataService.buildDyCardResponse(openId, delegateToken);
+    return this.cardDataService.buildDyCardResponse(openId, delegateToken, deviceId);
   }
 }

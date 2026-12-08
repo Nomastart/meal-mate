@@ -17,6 +17,16 @@ export interface MoodTag {
   label: string;
 }
 
+/** 真实抖音视频推荐（可点击跳转播放页） */
+export interface VideoItem {
+  /** 未加密抖音视频 id */
+  itemId: string;
+  /** 视频标题 */
+  title: string;
+  /** 视频封面 */
+  cover: string;
+}
+
 /** 单个组合的匹配结果（卡片阶段性结果） */
 export interface ComboResult {
   /** 推荐下饭视频方向 */
@@ -29,6 +39,8 @@ export interface ComboResult {
   comment: string;
   /** 组合主题名 */
   theme: string;
+  /** 真实视频推荐（可点击跳转播放页），搜索失败时为空 */
+  videos?: VideoItem[];
 }
 
 /** 选择视图（首屏） */

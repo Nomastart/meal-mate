@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { MealService } from './meal.service';
 import { FOOD_TAGS, MOOD_TAGS, COMBOS } from '../card-data/meal-matrix';
@@ -74,13 +74,14 @@ export class MealController {
     };
   }
 
-  /** 生成《今日下饭菜单报告》：方向 + 关键词建议 + 下饭指数 + 配餐点评 */
+  /** 生成《今日下饭菜单报告》：方向 + 关键词建议 + 下饭指数 + 配餐点评 + 真实视频推荐 */
   @Get('meal/report')
   @HttpCode(200)
-  getReport(
+  async getReport(
     @Query('food') food?: string,
     @Query('mood') mood?: string,
-  ): {
+    @Headers('x-tt-device-id') deviceId?: string,
+  ): Promise<{
     success: boolean;
     data?: {
       foodLabel: string;
@@ -91,11 +92,12 @@ export class MealController {
       comment: string;
       theme: string;
       advice: string;
+      videos: { itemId: string; title: string; cover: string }[];
       totalCombos: number;
     };
     message?: string;
-  } {
-    const report = this.mealService.buildReport(food, mood);
+  }> {
+    const report = await this.mealService.buildReport(food, mood, deviceId);
     if (!report) {
       return {
         success: false,

@@ -14,6 +14,36 @@ import { useCanvas2D } from '@/lib/canvas-game'
 type Phase = 'loading' | 'input' | 'report' | 'poster'
 type AuditStatus = 'idle' | 'checking' | 'ok' | 'fail'
 
+/** 图片安全检测的客户端兜底超时，避免长期停留在「检测中」 */
+const AUDIT_TIMEOUT_MS = 12000
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    let settled = false
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true
+        resolve(fallback)
+      }
+    }, ms)
+    promise
+      .then((value) => {
+        if (!settled) {
+          settled = true
+          clearTimeout(timer)
+          resolve(value)
+        }
+      })
+      .catch(() => {
+        if (!settled) {
+          settled = true
+          clearTimeout(timer)
+          resolve(fallback)
+        }
+      })
+  })
+}
+
 interface Options {
   foodTags: { id: string; label: string; desc: string }[]
   moods: { id: string; label: string }[]
@@ -28,6 +58,7 @@ interface Report {
   comment: string
   theme: string
   advice: string
+  videos: { itemId: string; title: string; cover: string }[]
 }
 
 export default function Index() {
@@ -137,22 +168,35 @@ export default function Index() {
   const auditImage = useCallback(async (path: string): Promise<{ pass: boolean; message: string }> => {
     const imageData = await readImageAsBase64(path)
     if (!imageData) {
-      return { pass: false, message: '审核未完成，请稍后重试' }
+      return { pass: false, message: '图片读取失败，可先选菜，点击重拍' }
     }
     try {
-      const res = await Network.request<{ success: boolean; data?: { pass?: boolean; message?: string }; message?: string }>({
-        url: '/api/meal/audit-image',
-        method: 'POST',
-        data: { image_data: imageData },
-      })
+      const res = await withTimeout(
+        Network.request<{ success: boolean; data?: { pass?: boolean; message?: string }; message?: string }>({
+          url: '/api/meal/audit-image',
+          method: 'POST',
+          data: { image_data: imageData },
+        }),
+        AUDIT_TIMEOUT_MS,
+        null,
+      )
+      if (!res) {
+        return { pass: false, message: '图片检测超时，可先选菜，点击重拍' }
+      }
       const body = res?.data
       if (body?.success && body.data?.pass) {
         return { pass: true, message: '' }
       }
-      return { pass: false, message: body?.message ?? body?.data?.message ?? '审核未完成，请稍后重试' }
+      const serverMessage = body?.message ?? body?.data?.message ?? ''
+      const isRisk = serverMessage.includes('风险')
+      return {
+        pass: false,
+        // 明确命中风险时保留风险提示；其余失败改为不阻塞选菜的友好提示
+        message: isRisk ? '图片存在风险，请重新上传' : '图片检测未完成，可先选菜，点击重拍',
+      }
     } catch (error) {
       console.error('[meal] auditImage failed', error)
-      return { pass: false, message: '审核未完成，请稍后重试' }
+      return { pass: false, message: '图片检测未完成，可先选菜，点击重拍' }
     }
   }, [readImageAsBase64])
 
@@ -207,6 +251,17 @@ export default function Index() {
   const handleBackToInput = useCallback(() => {
     setPhase('input')
     setReport(null)
+  }, [])
+
+  /** 视频跳转结果：失败时记录完整信息并提示 */
+  const handleVideoNavigate = useCallback((event: DouyinOpenTypeDetailEvent) => {
+    const detail = event?.detail
+    if (detail?.errNo) {
+      console.error('[meal] navigateToVideoView failed', detail)
+      Taro.showToast({ title: '暂时打不开该视频，换一条试试', icon: 'none' })
+      return
+    }
+    console.log('[meal] navigateToVideoView success', detail)
   }, [])
 
   /** 将远程/本地图片加载为 Canvas Image */
@@ -540,6 +595,33 @@ export default function Index() {
               <Text className="block text-xs leading-5 text-stone-500">{report.advice}</Text>
             </View>
           </View>
+
+          {/* 真实视频推荐：可点击直接跳转抖音播放页 */}
+          {report.videos && report.videos.length > 0 ? (
+            <View className="mt-4">
+              <Text className="mb-2 block text-sm font-medium text-stone-700">边吃边看 · 点开直接播放</Text>
+              <View className="flex flex-row gap-2.5">
+                {report.videos.map((video) => (
+                  <Button
+                    key={video.itemId}
+                    className="flex flex-1 flex-col items-stretch overflow-hidden rounded-xl bg-transparent p-0"
+                    openType="navigateToVideoView"
+                    dataVideoId={video.itemId}
+                    dataVideoType="share"
+                    onNavigateToVideoView={handleVideoNavigate}
+                    ariaLabel={`播放视频${video.title || '推荐'}`}
+                  >
+                    <View className="h-24 w-full overflow-hidden rounded-xl bg-stone-100">
+                      <Image src={video.cover} mode="aspectFill" className="block h-24 w-full" />
+                    </View>
+                    <Text className="mt-1.5 block px-0.5 text-left text-xs leading-4 text-stone-600 line-clamp-2">
+                      {video.title}
+                    </Text>
+                  </Button>
+                ))}
+              </View>
+            </View>
+          ) : null}
 
           {/* 动作区 */}
           <View className="mt-5 flex flex-col gap-3">

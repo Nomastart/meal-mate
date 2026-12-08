@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { COMBOS, comboKey, findFood, findMood } from '../card-data/meal-matrix';
+import { COMBOS, comboKey, findFood, findMood, MOOD_TAGS } from '../card-data/meal-matrix';
 import { censorImage } from '@open-dy/ai_coding_sdk/openapi';
 import type { ImageCensorParams } from '@open-dy/ai_coding_sdk/openapi';
+import { VideoSearchService } from '../common/video-search.service';
+import { MOOD_SEARCH_KEYWORD } from './mood-search-keyword';
+import type { VideoItem } from '../card-data/card-data.types';
 
 export interface AuditImageResult {
   pass: boolean;
@@ -11,7 +14,7 @@ export interface AuditImageResult {
 
 @Injectable()
 export class MealService {
-  constructor() {}
+  constructor(private readonly videoSearch: VideoSearchService) {}
 
   /**
    * 用户上传餐食照片后先调用本能力做图片安全检测。
@@ -71,12 +74,13 @@ export class MealService {
 
   /**
    * 依据菜品 + 心情生成《今日下饭菜单报告》。
-   * 仅推荐题材方向与搜索关键词，不提供视频资源链接。
+   * 附带该心情下的真实视频推荐（可点击跳转播放页），搜索失败降级为空列表。
    */
-  buildReport(
+  async buildReport(
     foodId?: string,
     moodId?: string,
-  ): {
+    deviceId?: string,
+  ): Promise<{
     foodLabel: string;
     moodLabel: string;
     direction: string;
@@ -85,7 +89,8 @@ export class MealService {
     comment: string;
     theme: string;
     advice: string;
-  } | null {
+    videos: VideoItem[];
+  } | null> {
     if (!foodId || !moodId) {
       return null;
     }
@@ -99,6 +104,13 @@ export class MealService {
 
     const advice = this.buildAdvice(combo.score, mood.id);
 
+    let videos: VideoItem[] = [];
+    const moodKeyword = MOOD_SEARCH_KEYWORD[moodId] ?? '';
+    if (moodKeyword) {
+      const result = await this.videoSearch.search(moodKeyword, 3, deviceId);
+      videos = result.videos;
+    }
+
     return {
       foodLabel: food.label,
       moodLabel: mood.label,
@@ -108,6 +120,7 @@ export class MealService {
       comment: combo.comment,
       theme: combo.theme,
       advice,
+      videos,
     };
   }
 

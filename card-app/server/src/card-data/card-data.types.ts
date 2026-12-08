@@ -13,12 +13,19 @@ export interface MoodTag {
   label: string;
 }
 
+export interface VideoItem {
+  itemId: string;
+  title: string;
+  cover: string;
+}
+
 export interface ComboResult {
   direction: string;
   keywords: string[];
   score: number;
   comment: string;
   theme: string;
+  videos?: VideoItem[];
 }
 
 export interface SelectViewPayload {

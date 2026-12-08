@@ -14,6 +14,36 @@ import "./index.css";
 type Phase = "loading" | "select" | "result" | "error";
 type AuditStatus = "idle" | "checking" | "ok" | "fail";
 
+/** 图片安全检测的客户端兜底超时，避免长期停留在「检测中」 */
+const AUDIT_TIMEOUT_MS = 12000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(fallback);
+      }
+    }, ms);
+    promise
+      .then((value) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(value);
+        }
+      })
+      .catch(() => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(fallback);
+        }
+      });
+  });
+}
+
 export default function IndexPage() {
   const taroRef = useRef<openCardTaro>();
   const mountedRef = useRef(true);
@@ -133,29 +163,39 @@ export default function IndexPage() {
   const auditImage = useCallback(async (taro: openCardTaro, path: string) => {
     const imageData = await readImageAsBase64(taro, path);
     if (!imageData) {
-      return { pass: false, message: "审核未完成，请稍后重试" };
+      return { pass: false, message: "图片读取失败，可先选菜，点击重拍" };
     }
     try {
-      const res = await Network.request<{
-        success: boolean;
-        data?: { pass?: boolean; message?: string };
-        message?: string;
-      }>(taro, {
-        url: "/api/meal/audit-image",
-        method: "POST",
-        data: { image_data: imageData },
-      });
+      const res = await withTimeout(
+        Network.request<{
+          success: boolean;
+          data?: { pass?: boolean; message?: string };
+          message?: string;
+        }>(taro, {
+          url: "/api/meal/audit-image",
+          method: "POST",
+          data: { image_data: imageData },
+        }),
+        AUDIT_TIMEOUT_MS,
+        null,
+      );
+      if (!res) {
+        return { pass: false, message: "图片检测超时，可先选菜，点击重拍" };
+      }
       const body = res?.data;
       if (body?.success && body.data?.pass) {
         return { pass: true, message: "" };
       }
+      const serverMessage = body?.message ?? body?.data?.message ?? "";
+      const isRisk = serverMessage.includes("风险");
       return {
         pass: false,
-        message: body?.message ?? body?.data?.message ?? "审核未完成，请稍后重试",
+        // 明确命中风险时保留风险提示；其余失败改为不阻塞选菜的友好提示
+        message: isRisk ? "图片存在风险，请重新上传" : "图片检测未完成，可先选菜，点击重拍",
       };
     } catch (error) {
       console.error("[meal-card] auditImage failed", error);
-      return { pass: false, message: "审核未完成，请稍后重试" };
+      return { pass: false, message: "图片检测未完成，可先选菜，点击重拍" };
     }
   }, [readImageAsBase64]);
 
@@ -231,6 +271,18 @@ export default function IndexPage() {
   const handleBackToSelect = useCallback(() => {
     setPhase("select");
   }, []);
+
+  /** 视频跳转结果：失败时记录完整信息，保留卡片内容 */
+  const handleVideoNavigate = useCallback((event: DouyinOpenTypeDetailEvent) => {
+    const detail = event?.detail;
+    if (detail?.errNo) {
+      console.error("[meal-card] navigateToVideoView failed", detail);
+      return;
+    }
+    console.log("[meal-card] navigateToVideoView success", detail);
+  }, []);
+
+  const activeVideos = activeCombo?.videos ?? [];
 
   const handleRetry = useCallback(() => {
     bootstrappedRef.current = false;
@@ -354,6 +406,38 @@ export default function IndexPage() {
               </View>
             </View>
             <Text className="meal-comment">{activeCombo.comment}</Text>
+            {activeVideos.length > 0 ? (
+              <>
+                <Text className="meal-video-title">边吃边看 · 点开直接播放</Text>
+                <View className="meal-video-list">
+                  {activeVideos.map((video) => (
+                    <Button
+                      key={video.itemId}
+                      className="meal-video-card"
+                      hideBorder
+                      openType="navigateToVideoView"
+                      dataVideoId={video.itemId}
+                      dataVideoType="raw"
+                      onNavigateToVideoView={handleVideoNavigate}
+                      ariaLabel={`播放视频${video.title || "推荐"}`}
+                    >
+                      <View className="meal-video-cover">
+                        <Image
+                          className="meal-video-cover-img"
+                          src={video.cover}
+                          mode="aspectFill"
+                        />
+                      </View>
+                      <Text className="meal-video-name">{video.title}</Text>
+                    </Button>
+                  ))}
+                </View>
+              </>
+            ) : (
+              <View className="meal-video-empty">
+                <Text className="meal-video-empty-text">暂时没抓到合适视频，点「换个搭子」再试</Text>
+              </View>
+            )}
           </View>
         ) : null}
       </View>
