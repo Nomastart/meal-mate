@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { COMBOS, comboKey, findFood, findMood, MOOD_TAGS } from '../card-data/meal-matrix';
+import { COMBOS, comboKey, findFood, findMood } from '../card-data/meal-matrix';
 import { censorImage } from '@open-dy/ai_coding_sdk/openapi';
-import type { ImageCensorParams } from '@open-dy/ai_coding_sdk/openapi';
+import type { ImageCensorParams, CallOptions } from '@open-dy/ai_coding_sdk/openapi';
 import { VideoSearchService } from '../common/video-search.service';
-import { MOOD_SEARCH_KEYWORD } from './mood-search-keyword';
+import { FOOD_SEARCH_KEYWORD, VIDEO_FALLBACK_KEYWORDS } from './mood-search-keyword';
 import type { VideoItem } from '../card-data/card-data.types';
 
 export interface AuditImageResult {
@@ -22,7 +22,7 @@ export class MealService {
    * 审核失败或未完成时阻断后续流程并返回审核未完成及重试提示；
    * 仅在审核调用成功且检测结果明确通过后放行。
    */
-  async auditImage(imageDataBase64: string): Promise<AuditImageResult> {
+  async auditImage(imageDataBase64: string, delegateToken?: string): Promise<AuditImageResult> {
     const app_id = process.env.APP_ID;
     if (!app_id) {
       return {
@@ -42,9 +42,14 @@ export class MealService {
       image_data: imageDataBase64,
     };
 
+    const options: CallOptions = {};
+    if (delegateToken) {
+      options.delegateToken = delegateToken;
+    }
+
     let predicts: { hit?: boolean }[] | undefined;
     try {
-      const resp = await censorImage(params);
+      const resp = await censorImage(params, options);
       predicts = resp?.data?.predicts;
     } catch (error) {
       console.error('[MealService.auditImage] censorImage failed:', error);
@@ -74,12 +79,14 @@ export class MealService {
 
   /**
    * 依据菜品 + 心情生成《今日下饭菜单报告》。
-   * 附带该心情下的真实视频推荐（可点击跳转播放页），搜索失败降级为空列表。
+   * 附带按今天吃的菜搜索的真实美食/吃播视频（可点击跳转播放页），
+   * 级联兜底，搜索失败降级为空列表。
    */
   async buildReport(
     foodId?: string,
     moodId?: string,
     deviceId?: string,
+    delegateToken?: string,
   ): Promise<{
     foodLabel: string;
     moodLabel: string;
@@ -104,12 +111,10 @@ export class MealService {
 
     const advice = this.buildAdvice(combo.score, mood.id);
 
-    let videos: VideoItem[] = [];
-    const moodKeyword = MOOD_SEARCH_KEYWORD[moodId] ?? '';
-    if (moodKeyword) {
-      const result = await this.videoSearch.search(moodKeyword, 3, deviceId);
-      videos = result.videos;
-    }
+    const primary = FOOD_SEARCH_KEYWORD[foodId] ?? '';
+    const keywords = primary ? [primary, ...VIDEO_FALLBACK_KEYWORDS] : VIDEO_FALLBACK_KEYWORDS;
+    const result = await this.videoSearch.searchWithFallback(keywords, 3, deviceId, delegateToken);
+    const videos = result.videos;
 
     return {
       foodLabel: food.label,

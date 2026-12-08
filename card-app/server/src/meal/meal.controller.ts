@@ -12,13 +12,14 @@ export class MealController {
   @HttpCode(200)
   async auditImage(
     @Body() body: { image_data?: string } | undefined,
+    @Headers('x-dy-delegatetoken') delegateToken?: string,
   ): Promise<{
     success: boolean;
     data?: { pass: boolean; message?: string };
     message?: string;
   }> {
     const imageData = typeof body?.image_data === 'string' ? body.image_data : '';
-    const result = await this.mealService.auditImage(imageData);
+    const result = await this.mealService.auditImage(imageData, delegateToken);
     if (!result.pass) {
       // 审核未完成或明确命中违规，都阻断后续流程，前端展示 message
       return {
@@ -39,6 +40,7 @@ export class MealController {
   @HttpCode(200)
   async auditImageUpload(
     @UploadedFile() file?: Express.Multer.File,
+    @Headers('x-dy-delegatetoken') delegateToken?: string,
   ): Promise<{
     success: boolean;
     data?: { pass: boolean; message?: string };
@@ -48,7 +50,7 @@ export class MealController {
       return { success: false, data: { pass: false, message: '未接收到图片文件，请重新上传' }, message: '未接收到图片文件，请重新上传' };
     }
     const imageData = file.buffer.toString('base64');
-    const result = await this.mealService.auditImage(imageData);
+    const result = await this.mealService.auditImage(imageData, delegateToken);
     if (!result.pass) {
       return { success: false, data: result, message: result.message };
     }
@@ -81,6 +83,7 @@ export class MealController {
     @Query('food') food?: string,
     @Query('mood') mood?: string,
     @Headers('x-tt-device-id') deviceId?: string,
+    @Headers('x-dy-delegatetoken') delegateToken?: string,
   ): Promise<{
     success: boolean;
     data?: {
@@ -97,7 +100,7 @@ export class MealController {
     };
     message?: string;
   }> {
-    const report = await this.mealService.buildReport(food, mood, deviceId);
+    const report = await this.mealService.buildReport(food, mood, deviceId, delegateToken);
     if (!report) {
       return {
         success: false,

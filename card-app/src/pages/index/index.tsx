@@ -140,28 +140,69 @@ export default function Index() {
 
   const canSubmit = Boolean(selectedFood && selectedMood)
 
-  /** 读取本地图片文件为 base64（用于送审）；TT 真机走 getFileSystemManager */
+  /**
+   * 读取本地图片为 base64（用于送审）。
+   * 优先级：TT 真机 getFileSystemManager → 浏览器环境 XMLHttpRequest + FileReader（预览可用）
+   */
   const readImageAsBase64 = useCallback(async (path: string): Promise<string | null> => {
+    // 1) 真机：文件系统能力读 base64
     try {
       const fs = (Taro as any).getFileSystemManager?.()
-      if (!fs?.readFile) {
-        return null
-      }
-      return await new Promise<string | null>((resolve) => {
-        try {
-          fs.readFile({
-            filePath: path,
-            encoding: 'base64',
-            success: (res: { data?: string }) => resolve(typeof res?.data === 'string' ? res.data : null),
-            fail: () => resolve(null),
-          })
-        } catch {
-          resolve(null)
+      if (fs?.readFile) {
+        const fromFs = await new Promise<string | null>((resolve) => {
+          try {
+            fs.readFile({
+              filePath: path,
+              encoding: 'base64',
+              success: (res: { data?: string }) => resolve(typeof res?.data === 'string' ? res.data : null),
+              fail: () => resolve(null),
+            })
+          } catch {
+            resolve(null)
+          }
+        })
+        if (fromFs) {
+          return fromFs
         }
-      })
+      }
     } catch {
+      // 忽略，继续走浏览器分支
+    }
+
+    // 2) 预览 / 浏览器环境：读取 blob 地址转 base64
+    if (typeof XMLHttpRequest === 'undefined' || typeof FileReader === 'undefined') {
       return null
     }
+    return await new Promise<string | null>((resolve) => {
+      try {
+        const xhr = new XMLHttpRequest()
+        xhr.open('GET', path, true)
+        xhr.responseType = 'blob'
+        xhr.onload = () => {
+          try {
+            const blob = xhr.response as Blob | null
+            if (!blob) {
+              resolve(null)
+              return
+            }
+            const reader = new FileReader()
+            reader.onloadend = () => {
+              const result = typeof reader.result === 'string' ? reader.result : ''
+              const base64 = result.includes(',') ? result.slice(result.indexOf(',') + 1) : ''
+              resolve(base64 || null)
+            }
+            reader.onerror = () => resolve(null)
+            reader.readAsDataURL(blob)
+          } catch {
+            resolve(null)
+          }
+        }
+        xhr.onerror = () => resolve(null)
+        xhr.send()
+      } catch {
+        resolve(null)
+      }
+    })
   }, [])
 
   /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
