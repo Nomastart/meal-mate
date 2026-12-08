@@ -206,59 +206,6 @@ export default function IndexPage() {
     [],
   );
 
-  /**
-   * 浏览器 / 预览环境选图：原生 input + FileReader 直读 base64。
-   * 预览环境禁用 URL.createObjectURL，chooseImage 拿不到可用路径，故绕开。
-   */
-  const pickImageInBrowser = useCallback(async (): Promise<{
-    displaySrc: string
-    base64: string
-  } | null> => {
-    if (typeof document === "undefined" || typeof FileReader === "undefined") {
-      return null;
-    }
-    return await new Promise((resolve) => {
-      try {
-        const input = document.createElement("input");
-        input.type = "file";
-        input.accept = "image/*";
-        input.style.position = "fixed";
-        input.style.top = "-4000px";
-        input.style.left = "-3000px";
-        input.style.opacity = "0";
-        const cleanupInput = () => {
-          try {
-            document.body.removeChild(input);
-          } catch {
-            // 忽略清理异常
-          }
-        };
-        input.onchange = () => {
-          const file = input.files?.[0];
-          cleanupInput();
-          if (!file) {
-            resolve(null);
-            return;
-          }
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = typeof reader.result === "string" ? reader.result : "";
-            const base64 = result.includes(",") ? result.slice(result.indexOf(",") + 1) : "";
-            resolve(base64 ? { displaySrc: result, base64 } : null);
-          };
-          reader.onerror = () => resolve(null);
-          reader.readAsDataURL(file);
-        };
-        document.body.appendChild(input);
-        input.click();
-        // 兜底清理：长时间未选择时移除隐藏节点
-        setTimeout(cleanupInput, 10 * 60 * 1000);
-      } catch {
-        resolve(null);
-      }
-    });
-  }, []);
-
   /** 携带 base64 调用服务端图片安全检测（censorImage） */
   const auditImageBase64 = useCallback(
     async (taro: openCardTaro, imageData: string): Promise<{ pass: boolean; message: string }> => {
@@ -353,32 +300,8 @@ export default function IndexPage() {
     if (!taro) {
       return;
     }
-    // H5 / 浏览器预览：chooseImage 依赖的 URL.createObjectURL 被禁用，改用原生 input + FileReader 直读
-    if (typeof document !== "undefined" && typeof FileReader !== "undefined") {
-      const picked = await pickImageInBrowser();
-      if (!picked) {
-        return;
-      }
-      setAuditStatus("checking");
-      setAuditMessage("");
-      const audit = await auditImageBase64(taro, picked.base64);
-      if (!mountedRef.current) {
-        return;
-      }
-      if (audit.pass) {
-        setPhotoPath(picked.displaySrc);
-        setPhotoFailed(false);
-        setAuditStatus("ok");
-        setAuditMessage("");
-      } else {
-        setPhotoPath(null);
-        setPhotoFailed(false);
-        setAuditStatus("fail");
-        setAuditMessage(audit.message || "图片存在风险，请重新上传");
-      }
-      return;
-    }
-    // 真机：chooseImage + 文件系统读取 base64
+    // H5/浏览器环境由持久 file input 直接承接点击（合成 click 不会弹文件框）。
+    // 真机 / 小程序环境走 chooseImage + 文件系统读取 + 上传兜底。
     try {
       const result = await taro.chooseImage({
         count: 1,
@@ -418,7 +341,7 @@ export default function IndexPage() {
       }
       console.error("[meal-card] chooseImage failed", error);
     }
-  }, [pickImageInBrowser, auditImageBase64, auditImage]);
+  }, [auditImage]);
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit || !activeCombo) {
@@ -446,6 +369,65 @@ export default function IndexPage() {
   const handleBackToSelect = useCallback(() => {
     setPhase("select");
   }, []);
+
+  /**
+   * 持久挂载的隐藏 file input。
+   * H5/预览环境下 input 覆盖在拍照区上方，用户直接点击 input → trusted event → 文件框弹出。
+   * JS 合成 click(input.click()) 在 Chrome 中不会弹文件框，必须用户直接点 input。
+   * Taro H5 的 View 不转发 ref 到 DOM，改用 querySelector 定位 .meal-camera 容器。
+   */
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof FileReader === "undefined") return;
+    if (phase !== "select") return;
+    const host = document.querySelector(".meal-camera") as HTMLElement | null;
+    if (!host || (host as { _fileInput?: HTMLInputElement | null })._fileInput) return;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.style.position = "absolute";
+    input.style.top = "0";
+    input.style.left = "0";
+    input.style.width = "100%";
+    input.style.height = "100%";
+    input.style.opacity = "0";
+    input.style.cursor = "pointer";
+    input.style.zIndex = "10";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      input.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const result = typeof reader.result === "string" ? reader.result : "";
+        const base64 = result.includes(",") ? result.slice(result.indexOf(",") + 1) : "";
+        if (!base64) return;
+        const taro = taroRef.current;
+        if (!taro || !mountedRef.current) return;
+        setAuditStatus("checking");
+        setAuditMessage("");
+        const audit = await auditImageBase64(taro, base64);
+        if (!mountedRef.current) return;
+        if (audit.pass) {
+          setPhotoPath(result);
+          setPhotoFailed(false);
+          setAuditStatus("ok");
+          setAuditMessage("");
+        } else {
+          setPhotoPath(null);
+          setPhotoFailed(false);
+          setAuditStatus("fail");
+          setAuditMessage(audit.message || "图片存在风险，请重新上传");
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+    host.appendChild(input);
+    (host as { _fileInput?: HTMLInputElement | null })._fileInput = input;
+    return () => {
+      try { host.removeChild(input); } catch { /* ignore */ }
+      (host as { _fileInput?: HTMLInputElement | null })._fileInput = null;
+    };
+  }, [phase, auditImageBase64]);
 
   /** 视频跳转结果：失败时记录完整信息，保留卡片内容 */
   const handleVideoNavigate = useCallback((event: DouyinOpenTypeDetailEvent) => {
