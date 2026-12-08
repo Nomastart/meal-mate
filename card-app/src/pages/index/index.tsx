@@ -12,6 +12,7 @@ import { Network } from '@/network'
 import { useCanvas2D } from '@/lib/canvas-game'
 
 type Phase = 'loading' | 'input' | 'report' | 'poster'
+type AuditStatus = 'idle' | 'checking' | 'ok' | 'fail'
 
 interface Options {
   foodTags: { id: string; label: string; desc: string }[]
@@ -40,6 +41,8 @@ export default function Index() {
   const [posterPath, setPosterPath] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [reportLoading, setReportLoading] = useState(false)
+  const [auditStatus, setAuditStatus] = useState<AuditStatus>('idle')
+  const [auditMessage, setAuditMessage] = useState('')
   const drawingRef = useRef(false)
 
   const posterCanvas = useCanvas2D({
@@ -106,6 +109,53 @@ export default function Index() {
 
   const canSubmit = Boolean(selectedFood && selectedMood)
 
+  /** 读取本地图片文件为 base64（用于送审）；TT 真机走 getFileSystemManager */
+  const readImageAsBase64 = useCallback(async (path: string): Promise<string | null> => {
+    try {
+      const fs = (Taro as any).getFileSystemManager?.()
+      if (!fs?.readFile) {
+        return null
+      }
+      return await new Promise<string | null>((resolve) => {
+        try {
+          fs.readFile({
+            filePath: path,
+            encoding: 'base64',
+            success: (res: { data?: string }) => resolve(typeof res?.data === 'string' ? res.data : null),
+            fail: () => resolve(null),
+          })
+        } catch {
+          resolve(null)
+        }
+      })
+    } catch {
+      return null
+    }
+  }, [])
+
+  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
+  const auditImage = useCallback(async (path: string): Promise<{ pass: boolean; message: string }> => {
+    const imageData = await readImageAsBase64(path)
+    if (!imageData) {
+      return { pass: false, message: '审核未完成，请稍后重试' }
+    }
+    try {
+      const res = await Network.request<{ success: boolean; data?: { pass?: boolean; message?: string }; message?: string }>({
+        url: '/api/meal/audit-image',
+        method: 'POST',
+        data: { image_data: imageData },
+      })
+      const body = res?.data
+      if (body?.success && body.data?.pass) {
+        return { pass: true, message: '' }
+      }
+      return { pass: false, message: body?.message ?? body?.data?.message ?? '审核未完成，请稍后重试' }
+    } catch (error) {
+      console.error('[meal] auditImage failed', error)
+      return { pass: false, message: '审核未完成，请稍后重试' }
+    }
+  }, [readImageAsBase64])
+
   const handleChoosePhoto = useCallback(async () => {
     try {
       const result = await Taro.chooseImage({
@@ -115,15 +165,28 @@ export default function Index() {
       })
       const path = result?.tempFilePaths?.[0]
       if (path) {
-        setPhotoPath(path)
-        setPhotoFailed(false)
+        setAuditStatus('checking')
+        setAuditMessage('')
+        const audit = await auditImage(path)
+        if (audit.pass) {
+          setPhotoPath(path)
+          setPhotoFailed(false)
+          setAuditStatus('ok')
+          setAuditMessage('')
+        } else {
+          // 风险内容不展示：清除本地路径，仅保留提示文案
+          setPhotoPath(null)
+          setPhotoFailed(false)
+          setAuditStatus('fail')
+          setAuditMessage(audit.message || '图片存在风险，请重新上传')
+        }
       }
     } catch (error) {
       const failure = error as { errMsg?: string }
       if (typeof failure?.errMsg === 'string' && failure.errMsg.includes('cancel')) return
       console.error('[meal] chooseImage failed', error)
     }
-  }, [])
+  }, [auditImage])
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return
@@ -359,10 +422,17 @@ export default function Index() {
               >
                 <Text className="text-2xl">📸</Text>
                 <Text className="mt-2 block text-sm text-stone-500">
-                  {photoPath && photoFailed ? '照片加载失败，点击重试' : '拍一张今日餐食照片'}
+                  {auditStatus === 'fail'
+                    ? auditMessage
+                    : photoPath && photoFailed
+                      ? '照片加载失败，点击重试'
+                      : '拍一张今日餐食照片'}
                 </Text>
               </View>
             )}
+            {auditStatus === 'checking' ? (
+              <Text className="mt-2 block text-xs text-amber-500">正在检测图片…</Text>
+            ) : null}
           </View>
 
           {/* 菜品选择 */}

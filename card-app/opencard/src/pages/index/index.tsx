@@ -8,9 +8,11 @@ import {
   type ComboResult,
   type OpenCardLoadData,
 } from "@/services/card-data";
+import { Network } from "@/network";
 import "./index.css";
 
 type Phase = "loading" | "select" | "result" | "error";
+type AuditStatus = "idle" | "checking" | "ok" | "fail";
 
 export default function IndexPage() {
   const taroRef = useRef<openCardTaro>();
@@ -23,6 +25,8 @@ export default function IndexPage() {
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [auditStatus, setAuditStatus] = useState<AuditStatus>("idle");
+  const [auditMessage, setAuditMessage] = useState("");
 
   useEffect(() => {
     return () => {
@@ -95,6 +99,66 @@ export default function IndexPage() {
 
   const canSubmit = Boolean(selectedFood && selectedMood);
 
+  /** 读取本地图片为 base64（用于送审）；卡片实例上若提供 fs 能力则使用 */
+  const readImageAsBase64 = useCallback(
+    async (taro: openCardTaro, path: string): Promise<string | null> => {
+      try {
+        const fs = (taro as unknown as { getFileSystemManager?: () => {
+          readFile?: (opts: Record<string, unknown>) => void;
+        } }).getFileSystemManager?.();
+        if (!fs?.readFile) {
+          return null;
+        }
+        return await new Promise<string | null>((resolve) => {
+          try {
+            fs.readFile!({
+              filePath: path,
+              encoding: "base64",
+              success: (res: { data?: string }) =>
+                resolve(typeof res?.data === "string" ? res.data : null),
+              fail: () => resolve(null),
+            });
+          } catch {
+            resolve(null);
+          }
+        });
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
+
+  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
+  const auditImage = useCallback(async (taro: openCardTaro, path: string) => {
+    const imageData = await readImageAsBase64(taro, path);
+    if (!imageData) {
+      return { pass: false, message: "审核未完成，请稍后重试" };
+    }
+    try {
+      const res = await Network.request<{
+        success: boolean;
+        data?: { pass?: boolean; message?: string };
+        message?: string;
+      }>(taro, {
+        url: "/api/meal/audit-image",
+        method: "POST",
+        data: { image_data: imageData },
+      });
+      const body = res?.data;
+      if (body?.success && body.data?.pass) {
+        return { pass: true, message: "" };
+      }
+      return {
+        pass: false,
+        message: body?.message ?? body?.data?.message ?? "审核未完成，请稍后重试",
+      };
+    } catch (error) {
+      console.error("[meal-card] auditImage failed", error);
+      return { pass: false, message: "审核未完成，请稍后重试" };
+    }
+  }, [readImageAsBase64]);
+
   const handlePickPhoto = useCallback(async () => {
     const taro = taroRef.current;
     if (!taro) {
@@ -107,9 +171,30 @@ export default function IndexPage() {
         sizeType: ["compressed"],
       });
       const path = result?.tempFilePaths?.[0];
-      if (path) {
+      if (!path) {
+        return;
+      }
+      setAuditStatus("checking");
+      setAuditMessage("");
+
+      // 照片先送服务端图片安全检测，明确通过后才展示
+      const audit = await auditImage(taro, path);
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      if (audit.pass) {
         setPhotoPath(path);
         setPhotoFailed(false);
+        setAuditStatus("ok");
+        setAuditMessage("");
+      } else {
+        // 风险内容不展示：清除本地图片路径，只保留提示文案
+        setPhotoPath(null);
+        setPhotoFailed(false);
+        setAuditStatus("fail");
+        setAuditMessage(audit.message || "图片存在风险，请重新上传");
       }
     } catch (error) {
       const failure = error as { errMsg?: string };
@@ -118,7 +203,7 @@ export default function IndexPage() {
       }
       console.error("[meal-card] chooseImage failed", error);
     }
-  }, []);
+  }, [auditImage]);
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit || !activeCombo) {
@@ -190,7 +275,7 @@ export default function IndexPage() {
                   {photoPath ? "换张餐照" : selectView.cameraLabel}
                 </Text>
               </View>
-              {photoPath && !photoFailed ? (
+              {photoPath && !photoFailed && (auditStatus === "ok" || auditStatus === "checking") ? (
                 <Image
                   className="meal-photo"
                   src={photoPath}
@@ -199,7 +284,13 @@ export default function IndexPage() {
                 />
               ) : (
                 <Text className="meal-guide">
-                  {photoPath && photoFailed ? selectView.cameraHint : selectView.subtitle}
+                  {auditStatus === "fail"
+                    ? auditMessage || "图片存在风险，请重新上传"
+                    : auditStatus === "checking"
+                      ? "图片检测中..."
+                      : photoPath && photoFailed
+                        ? selectView.cameraHint
+                        : selectView.subtitle}
                 </Text>
               )}
             </View>

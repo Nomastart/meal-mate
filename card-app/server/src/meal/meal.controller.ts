@@ -1,10 +1,59 @@
-import { Controller, Get, HttpCode, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { MealService } from './meal.service';
 import { FOOD_TAGS, MOOD_TAGS, COMBOS } from '../card-data/meal-matrix';
 
 @Controller('api')
 export class MealController {
   constructor(private readonly mealService: MealService) {}
+
+  /** 用户上传餐食照片后先调用本能力做图片安全检测（censorImage OpenAPI） */
+  @Post('meal/audit-image')
+  @HttpCode(200)
+  async auditImage(
+    @Body() body: { image_data?: string } | undefined,
+  ): Promise<{
+    success: boolean;
+    data?: { pass: boolean; message?: string };
+    message?: string;
+  }> {
+    const imageData = typeof body?.image_data === 'string' ? body.image_data : '';
+    const result = await this.mealService.auditImage(imageData);
+    if (!result.pass) {
+      // 审核未完成或明确命中违规，都阻断后续流程，前端展示 message
+      return {
+        success: false,
+        data: result,
+        message: result.message,
+      };
+    }
+    return {
+      success: true,
+      data: result,
+    };
+  }
+
+  /** 卡片侧通过 uploadFile multipart 上传后送审（censorImage OpenAPI） */
+  @Post('meal/audit-image-upload')
+  @UseInterceptors(FileInterceptor('file'))
+  @HttpCode(200)
+  async auditImageUpload(
+    @UploadedFile() file?: Express.Multer.File,
+  ): Promise<{
+    success: boolean;
+    data?: { pass: boolean; message?: string };
+    message?: string;
+  }> {
+    if (!file?.buffer || file.buffer.length === 0) {
+      return { success: false, data: { pass: false, message: '未接收到图片文件，请重新上传' }, message: '未接收到图片文件，请重新上传' };
+    }
+    const imageData = file.buffer.toString('base64');
+    const result = await this.mealService.auditImage(imageData);
+    if (!result.pass) {
+      return { success: false, data: result, message: result.message };
+    }
+    return { success: true, data: result };
+  }
 
   /** 选项列表：菜品标签与用餐心情 */
   @Get('meal/options')
