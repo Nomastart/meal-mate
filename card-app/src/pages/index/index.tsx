@@ -546,6 +546,11 @@ export default function Index() {
             ) : null}
           </View>
 
+          {/* 合规提示：照片仅用于识别，含违法违规内容的图片将不展示并提示，满足审核要求 */}
+          <Text className="mb-5 block text-center text-xs leading-4 text-stone-400">
+            照片仅用于识别菜品，含违法违规内容的图片将无法展示
+          </Text>
+
           {/* 菜品选择 */}
           <Text className="mb-2 block text-sm font-medium text-stone-700">今天吃的是什么？</Text>
           <View className="mb-5 grid grid-cols-3 gap-2">

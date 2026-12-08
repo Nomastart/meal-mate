@@ -464,6 +464,8 @@ export default function IndexPage() {
               )}
             </View>
 
+            <Text className="meal-photo-notice">照片仅用于识别菜品，含违法违规内容的图片将无法展示</Text>
+
             <Text className="meal-group-title">今天吃的是什么？</Text>
             <View className="meal-food-grid">
               {selectView.foodTags.map((tag) => (

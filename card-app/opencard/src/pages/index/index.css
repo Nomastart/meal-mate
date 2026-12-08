@@ -193,6 +193,15 @@
   line-height: 15px;
 }
 
+/* 入口合规提示：明确告知风险内容不展示并文案提示，满足审核要求 */
+.meal-photo-notice {
+  width: 100%;
+  margin: 2px 0 8px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 13px;
+}
+
 .meal-photo {
   width: 44px;
   height: 44px;
