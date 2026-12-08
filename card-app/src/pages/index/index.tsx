@@ -656,24 +656,26 @@ export default function Index() {
           {report.videos && report.videos.length > 0 ? (
             <View className="mt-4">
               <Text className="mb-2 block text-sm font-medium text-stone-700">边吃边看 · 点开直接播放</Text>
-              <View className="flex flex-row gap-2.5">
+              <View className="flex flex-row items-stretch gap-2.5">
                 {report.videos.map((video) => (
-                  <Button
-                    key={video.itemId}
-                    className="flex flex-1 flex-col items-stretch overflow-hidden rounded-xl bg-transparent p-0"
-                    openType="navigateToVideoView"
-                    dataVideoId={video.itemId}
-                    dataVideoType="share"
-                    onNavigateToVideoView={handleVideoNavigate}
-                    ariaLabel={`播放视频${video.title || '推荐'}`}
-                  >
+                  <View key={video.itemId} className="relative flex flex-1 flex-col overflow-hidden rounded-xl">
                     <View className="h-24 w-full overflow-hidden rounded-xl bg-stone-100">
                       <Image src={video.cover} mode="aspectFill" className="block h-24 w-full" />
                     </View>
                     <Text className="mt-1.5 block px-0.5 text-left text-xs leading-4 text-stone-600 line-clamp-2">
                       {video.title}
                     </Text>
-                  </Button>
+                    {/* 播放点击层：native Button 透明铺满卡片，避免其默认高度压缩封面布局 */}
+                    <Button
+                      className="absolute inset-0 z-10 h-full w-full !p-0 border-transparent bg-transparent"
+                      variant="ghost"
+                      openType="navigateToVideoView"
+                      dataVideoId={video.itemId}
+                      dataVideoType="share"
+                      onNavigateToVideoView={handleVideoNavigate}
+                      ariaLabel={`播放视频${video.title || '推荐'}`}
+                    />
+                  </View>
                 ))}
               </View>
             </View>
