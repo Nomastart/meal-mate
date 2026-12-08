@@ -444,7 +444,7 @@ export default function IndexPage() {
                   {photoPath ? "换张餐照" : selectView.cameraLabel}
                 </Text>
               </View>
-              {photoPath && (auditStatus === "ok" || auditStatus === "checking") ? (
+              {photoPath && !photoFailed && (auditStatus === "ok" || auditStatus === "checking") ? (
                 <Image
                   className="meal-photo"
                   src={photoPath}
