@@ -254,7 +254,7 @@ export default function Index() {
     return await auditImageBase64(imageData ?? '')
   }, [readImageAsBase64, auditImageBase64])
 
-  /** 拍照 / 选图：Taro.chooseImage（预览与真机统一路径）→ 乐观展示 → 异步送审 */
+  /** 拍照 / 选图：Taro.chooseImage（预览与真机统一路径）→ 送审 → 审核通过才展示 */
   const handleChoosePhoto = useCallback(async () => {
     try {
       const result = await Taro.chooseImage({
@@ -265,23 +265,31 @@ export default function Index() {
       const path = result?.tempFilePaths?.[0]
       if (!path) return
 
-      setPhotoPath(path)
+      // 内容安全（censorImage）：先审核、后展示。
+      // 送审期间不展示图片本体，仅显示加载提示；确保风险内容与审核未完成的内容
+      // 都不会出现在页面上（不展示处理），仅在审核明确通过后才展示。
+      setPhotoPath(null)
       setPhotoFailed(false)
       setAuditStatus('checking')
       setAuditMessage('')
 
       const audit = await auditImage(path)
       if (audit.pass) {
+        // 审核通过：展示图片
+        setPhotoPath(path)
         setAuditStatus('ok')
         setAuditMessage('')
       } else if (audit.message.includes('风险')) {
+        // 明确命中风险：不展示图片，文案提示重新上传
         setPhotoPath(null)
         setAuditStatus('fail')
         setAuditMessage(audit.message)
-        // 风险内容不展示处理：清除图片并弹出明确文案提示
         Taro.showToast({ title: audit.message, icon: 'none', duration: 2500 })
       } else {
-        setAuditStatus('ok')
+        // 审核失败或未完成：同样阻断展示（不展示处理），回到初始态供用户重试；
+        // 中性提示不惊扰用户，符合「审核未完成时阻断后续流程」的合规要求
+        setPhotoPath(null)
+        setAuditStatus('idle')
         setAuditMessage('')
       }
     } catch (error) {
@@ -521,7 +529,7 @@ export default function Index() {
             </Text>
           </View>
 
-          {/* 拍照区：点击后 chooseImage 选图，选完立即展示（乐观展示），加载中不提示失败 */}
+          {/* 拍照区：选图后先送内容安全检测，审核通过才展示图片；风险内容不展示并文案提示 */}
           <View className="meal-file-host mb-5 flex flex-col items-center rounded-2xl bg-white px-4 py-5" style={{ position: 'relative' }} onClick={() => void handleChoosePhoto()}>
             {photoPath && !photoFailed ? (
               <Image
@@ -545,9 +553,7 @@ export default function Index() {
                   <>
                     <Text className="text-2xl">📸</Text>
                     <Text className="mt-2 block text-sm text-stone-500">
-                      {photoPath
-                        ? '图片正在加载中'
-                        : '拍一张今日餐食照片'}
+                      {auditStatus === 'checking' ? '图片正在加载中' : '拍一张今日餐食照片'}
                     </Text>
                   </>
                 )}
