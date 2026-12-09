@@ -10,6 +10,8 @@
   border: 1px solid var(--widget-border);
   border-radius: 12px;
   overflow: hidden;
+  /* 底板兜底背景：正常被全幅背景图+遮罩覆盖，背景图加载失败时仍有深色底板 */
+  background: var(--widget-bg);
 }
 
 /* 随机美食背景图：铺满整个卡片自定义区域 */
