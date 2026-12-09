@@ -219,7 +219,7 @@ export default function IndexPage() {
   const auditImageBase64 = useCallback(
     async (taro: openCardTaro, imageData: string): Promise<{ pass: boolean; message: string }> => {
       if (!imageData) {
-        return { pass: false, message: "图片正在加载中" };
+        return { pass: false, message: "图片检测未完成，请重新上传" };
       }
       try {
         const res = await withTimeout(
@@ -236,7 +236,7 @@ export default function IndexPage() {
           null,
         );
         if (!res) {
-          return { pass: false, message: "图片正在加载中" };
+          return { pass: false, message: "图片检测未完成，请重新上传" };
         }
         const body = res?.data;
         if (body?.success && body.data?.pass) {
@@ -246,12 +246,12 @@ export default function IndexPage() {
         const isRisk = serverMessage.includes("风险");
         return {
           pass: false,
-          // 明确命中风险时保留风险提示；其余失败按中性提示处理，不打扰选菜
-          message: isRisk ? "图片存在风险，请重新上传" : "图片正在加载中",
+          // 明确命中风险时提示"图片存在风险"；其余审核未完成/失败也给出明确提示，不静默
+          message: isRisk ? "图片存在风险，请重新上传" : "图片检测未完成，请重新上传",
         };
       } catch (error) {
         console.error("[meal-card] auditImage failed", error);
-        return { pass: false, message: "图片正在加载中" };
+        return { pass: false, message: "图片检测未完成，请重新上传" };
       }
     },
     [],
@@ -271,7 +271,7 @@ export default function IndexPage() {
         null,
       );
       if (!res) {
-        return { pass: false, message: "图片正在加载中" };
+        return { pass: false, message: "图片检测未完成，请重新上传" };
       }
       const raw = typeof (res as { data?: unknown })?.data === "string" ? (res as { data: string }).data : "";
       let body: { success?: boolean; data?: { pass?: boolean; message?: string }; message?: string } = {};
@@ -287,11 +287,11 @@ export default function IndexPage() {
       const isRisk = serverMessage.includes("风险");
       return {
         pass: false,
-        message: isRisk ? "图片存在风险，请重新上传" : "图片正在加载中",
+        message: isRisk ? "图片存在风险，请重新上传" : "图片检测未完成，请重新上传",
       };
     } catch (error) {
       console.error("[meal-card] auditImageViaUpload failed", error);
-      return { pass: false, message: "图片正在加载中" };
+      return { pass: false, message: "图片检测未完成，请重新上传" };
     }
   }, []);
 

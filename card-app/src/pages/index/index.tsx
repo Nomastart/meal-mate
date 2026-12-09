@@ -216,7 +216,7 @@ export default function Index() {
   /** 携带 base64 调用服务端图片安全检测（censorImage） */
   const auditImageBase64 = useCallback(async (imageData: string): Promise<{ pass: boolean; message: string }> => {
     if (!imageData) {
-      return { pass: false, message: '图片正在加载中' }
+      return { pass: false, message: '图片检测未完成，请重新上传' }
     }
     try {
       const res = await withTimeout(
@@ -229,7 +229,7 @@ export default function Index() {
         null,
       )
       if (!res) {
-        return { pass: false, message: '图片正在加载中' }
+        return { pass: false, message: '图片检测未完成，请重新上传' }
       }
       const body = res?.data
       if (body?.success && body.data?.pass) {
@@ -239,12 +239,12 @@ export default function Index() {
       const isRisk = serverMessage.includes('风险')
       return {
         pass: false,
-        // 明确命中风险时保留风险提示；其余失败按中性提示处理，不打扰选菜
-        message: isRisk ? '图片存在风险，请重新上传' : '图片正在加载中',
+        // 明确命中风险时提示"图片存在风险"；其余审核未完成/失败也给出明确提示，不静默重置
+        message: isRisk ? '图片存在风险，请重新上传' : '图片检测未完成，请重新上传',
       }
     } catch (error) {
       console.error('[meal] auditImage failed', error)
-      return { pass: false, message: '图片正在加载中' }
+      return { pass: false, message: '图片检测未完成，请重新上传' }
     }
   }, [])
 
@@ -286,11 +286,12 @@ export default function Index() {
         setAuditMessage(audit.message)
         Taro.showToast({ title: audit.message, icon: 'none', duration: 2500 })
       } else {
-        // 审核失败或未完成：同样阻断展示（不展示处理），回到初始态供用户重试；
-        // 中性提示不惊扰用户，符合「审核未完成时阻断后续流程」的合规要求
+        // 审核失败或未完成：不展示图片（阻断），给出明确提示而非静默重置，
+        // 让内容安全检测对用户可见
         setPhotoPath(null)
-        setAuditStatus('idle')
-        setAuditMessage('')
+        setAuditStatus('fail')
+        setAuditMessage(audit.message)
+        Taro.showToast({ title: '图片检测未完成，请重新上传', icon: 'none', duration: 2500 })
       }
     } catch (error) {
       const failure = error as { errMsg?: string }
@@ -553,20 +554,20 @@ export default function Index() {
                   <>
                     <Text className="text-2xl">📸</Text>
                     <Text className="mt-2 block text-sm text-stone-500">
-                      {auditStatus === 'checking' ? '图片正在加载中' : '拍一张今日餐食照片'}
+                      {auditStatus === 'checking' ? '正在检测图片安全性…' : '拍一张今日餐食照片'}
                     </Text>
                   </>
                 )}
               </View>
             )}
             {auditStatus === 'checking' ? (
-              <Text className="mt-2 block text-xs text-amber-500">图片正在加载中</Text>
+              <Text className="mt-2 block text-xs text-amber-500">正在检测图片安全性，通过后自动展示</Text>
             ) : null}
           </View>
 
           {/* 合规提示：照片仅用于识别，含违法违规内容的图片将不展示并提示，满足审核要求 */}
           <Text className="mb-5 block text-center text-xs leading-4 text-stone-400">
-            照片仅用于识别菜品。因相关法律和要求，含违法违规内容的图片将无法展示
+            上传图片将进行内容安全检测。因相关法律和要求，含违法违规内容的图片将无法展示
           </Text>
 
           {/* 菜品选择 */}
