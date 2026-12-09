@@ -7,7 +7,7 @@ import { test, expect } from '../sdk.mjs';
 
 test('卡内主路径：选择菜品心情并生成下饭报告', {
   tags: ['smoke', 'card-main'],
-  checkpoints: ['选择态', '生成结果', '中档生成结果'],
+  checkpoints: ['选择态', '生成结果', '中档生成结果', '餐照预览'],
 }, async ({ page }) => {
   // 进入 Feed 预览
   await page.open('feed', { readyText: '今天吃的是什么？' });
@@ -58,10 +58,16 @@ test('卡内主路径：选择菜品心情并生成下饭报告', {
   await page.getByRole('button', { name: '返回重新选择菜品和心情' }).click();
   await expect(page).toContainAllText(['今天吃的是什么？', '拍张照']);
 
-  // ---- 拍照入口（仅点击不上传） ----
-  await page.getByRole('button', { name: '拍摄或上传今日餐食照片' }).click();
-  // 用户取消/无文件选择时按钮仍在，不强制等待结果
-  await expect(page).toContainText('拍张照');
+  // ---- 拍照上传：选图后应出现醒目的餐照预览横幅（大图，非角落小点） ----
+  await page.setCardFrame({ width: 343, height: 300 });
+  await page.chooseFile('拍摄或上传今日餐食照片', 'test/e2e/fixtures/test-meal.jpeg');
+  // 乐观展示：横幅徽标「换张餐照」出现，原「拍张照」入口文案消失
+  await expect(page).toContainText('换张餐照');
+  await expect(page).not.toContainText('拍张照');
+  // 非风险图片不应出现风险警示文案
+  await expect(page).not.toContainText('图片存在风险，请重新上传');
+  await page.screenshot({ path: '05-photo-banner.png' });
+  await page.checkpoint('餐照预览');
 });
 
 /**

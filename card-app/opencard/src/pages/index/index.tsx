@@ -63,6 +63,7 @@ export default function IndexPage() {
   const [selectedFood, setSelectedFood] = useState<string | null>(null);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [auditStatus, setAuditStatus] = useState<AuditStatus>("idle");
   const [auditMessage, setAuditMessage] = useState("");
@@ -324,9 +325,20 @@ export default function IndexPage() {
       // 乐观展示：选图后立即让用户看到预览；同步送内容安全检测，
       // 命中风险时立即清除图片并提示，审核未完成保留图片展示
       setPhotoPath(path);
+      setPhotoPreview(null);
       setPhotoFailed(false);
       setAuditStatus("checking");
       setAuditMessage("");
+
+      // 先读 base64：既用于送审，也转 data URL 做渲染兜底（真机本地路径可能无法直接渲染）
+      const imageData = await readImageAsBase64(taro, path);
+      if (!mountedRef.current) {
+        return;
+      }
+      if (imageData) {
+        setPhotoPreview(`data:image/jpeg;base64,${imageData}`);
+        setPhotoFailed(false);
+      }
 
       const audit = await auditImage(taro, path);
 
@@ -340,6 +352,7 @@ export default function IndexPage() {
       } else if (audit.message.includes("风险")) {
         // 明确命中风险：不展示图片，文案提示重新上传
         setPhotoPath(null);
+        setPhotoPreview(null);
         setPhotoFailed(false);
         setAuditStatus("fail");
         setAuditMessage(audit.message);
@@ -436,37 +449,55 @@ export default function IndexPage() {
 
         {phase === "select" && selectView ? (
           <View className="meal-select">
-            <View className="meal-top">
+            {photoPath && !photoFailed ? (
               <View
-                className="meal-camera"
+                className="meal-photo-banner"
                 onClick={() => void handlePickPhoto()}
-                ariaLabel="拍摄或上传今日餐食照片"
+                ariaLabel="更换今日餐食照片"
               >
-                <Text className="meal-camera-text">
-                  {photoPath ? "换张餐照" : selectView.cameraLabel}
-                </Text>
-              </View>
-              {photoPath && !photoFailed && (auditStatus === "ok" || auditStatus === "checking") ? (
                 <Image
-                  className="meal-photo"
-                  src={photoPath}
+                  className="meal-photo-banner-img"
+                  src={photoPreview ?? photoPath}
                   mode="aspectFill"
                   onError={() => setPhotoFailed(true)}
                 />
-              ) : (
+                <View className="meal-photo-badge">
+                  <Text className="meal-photo-badge-text">换张餐照</Text>
+                </View>
+                {auditStatus === "checking" ? (
+                  <View className="meal-photo-status">
+                    <Text className="meal-photo-status-text">图片审核中</Text>
+                  </View>
+                ) : null}
+                {auditStatus === "ok" ? (
+                  <View className="meal-photo-status">
+                    <Text className="meal-photo-status-text">已通过内容安全检测</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View className="meal-top">
+                <View
+                  className="meal-camera"
+                  onClick={() => void handlePickPhoto()}
+                  ariaLabel="拍摄或上传今日餐食照片"
+                >
+                  <Text className="meal-camera-text">
+                    {photoPath ? "换张餐照" : selectView.cameraLabel}
+                  </Text>
+                </View>
                 <Text className={`meal-guide${auditStatus === "fail" ? " is-risk" : ""}`}>
                   {auditStatus === "fail"
                     ? auditMessage || "图片存在风险，请重新上传"
-                    : auditStatus === "checking"
-                      ? "图片正在加载中"
-                      : photoPath
-                        ? "图片正在加载中"
-                        : selectView.subtitle}
+                    : selectView.subtitle}
                 </Text>
-              )}
-            </View>
+              </View>
+            )}
 
-            <Text className="meal-photo-notice">照片仅用于识别菜品。因相关法律和要求，含违法违规内容的图片将无法展示</Text>
+            {/* 入口合规提示：上传前展示；已上传后由照片横幅内的状态提示承接，节省小档纵向空间 */}
+            {!(photoPath && !photoFailed) ? (
+              <Text className="meal-photo-notice">照片仅用于识别菜品。因相关法律和要求，含违法违规内容的图片将无法展示</Text>
+            ) : null}
 
             <Text className="meal-group-title">今天吃的是什么？</Text>
             <View className="meal-food-grid">
