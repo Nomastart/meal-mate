@@ -50,8 +50,8 @@ export interface SelectViewPayload {
   foodTags: FoodTag[];
   moods: MoodTag[];
   submitLabel: string;
-  cameraLabel: string;
-  cameraHint: string;
+  /** 菜品 → 内置 Q 版美食插画（预置素材，无用户上传），选中菜品时顶部餐盘切换展示 */
+  illustrations?: Record<string, string>;
 }
 
 /** 结果视图（全部组合的查询表） */

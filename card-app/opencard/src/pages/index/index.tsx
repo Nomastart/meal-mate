@@ -181,7 +181,39 @@ export default function IndexPage() {
 
         {phase === "select" && selectView ? (
           <View className="meal-select">
-            <Text className="meal-guide">{selectView.subtitle}</Text>
+            {/* 顶部餐盘：内置 Q 版插画随菜品选择切换，纯预设素材无 UGC。默认展示第一道菜，选中后切换并冒热气 */}
+            <View className="meal-plate">
+              {(() => {
+                const activeFood = selectedFoodTag ?? selectView.foodTags[0];
+                const illustUrl = activeFood
+                  ? selectView.illustrations?.[activeFood.id] ?? ""
+                  : "";
+                const isSelected = Boolean(selectedFoodTag);
+                return (
+                  <>
+                    {illustUrl ? (
+                      <Image
+                        className="meal-plate-img"
+                        src={illustUrl}
+                        mode="aspectFill"
+                      />
+                    ) : null}
+                    {isSelected ? (
+                      <View className="meal-steam">
+                        <View className="meal-steam-puff puff-1" />
+                        <View className="meal-steam-puff puff-2" />
+                        <View className="meal-steam-puff puff-3" />
+                      </View>
+                    ) : null}
+                    <View className="meal-plate-label">
+                      <Text className="meal-plate-label-text">
+                        {isSelected ? activeFood.label : "今日餐盘 · 点选下方换菜"}
+                      </Text>
+                    </View>
+                  </>
+                );
+              })()}
+            </View>
 
             <Text className="meal-group-title">今天吃的是什么？</Text>
             <View className="meal-food-grid">

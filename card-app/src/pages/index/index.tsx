@@ -13,6 +13,15 @@ import { useCanvas2D } from '@/lib/canvas-game'
 
 type Phase = 'loading' | 'input' | 'report' | 'poster'
 
+/** 菜品 → 内置 Q 版美食插画（预设素材，无 UGC），与兴趣卡同一套素材 */
+const FOOD_ILLUSTRATIONS: Record<string, string> = {
+  malatang: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/d1d5bc30b316.jpeg',
+  light: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dcd3deb598c0.jpeg',
+  home: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dbb16d254fdb.jpeg',
+  night: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/3712e281cf3c.jpeg',
+  noodle: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/b5397aba2e2a.jpeg',
+}
+
 interface Options {
   foodTags: { id: string; label: string; desc: string }[]
   moods: { id: string; label: string }[]
@@ -298,12 +307,41 @@ export default function Index() {
       {phase === 'input' && options ? (
         <View className="flex flex-col px-5 pb-8 pt-2">
           {/* 标题区 */}
-          <View className="mb-6">
+          <View className="mb-5">
             <Text className="block text-2xl font-bold leading-8 text-stone-900">今日下饭搭子</Text>
             <Text className="mt-1 block text-sm leading-5 text-stone-500">
               动筷子前 5 秒，帮你选好今天边吃边看什么
             </Text>
           </View>
+
+          {/* 顶部餐盘：内置 Q 版插画随菜品选择切换（预设素材，无 UGC） */}
+          {(() => {
+            const activeFood = options.foodTags.find((t) => t.id === selectedFood) ?? options.foodTags[0]
+            const illustUrl = activeFood ? FOOD_ILLUSTRATIONS[activeFood.id] ?? '' : ''
+            const isSelected = Boolean(selectedFood)
+            return (
+              <View className="relative mb-5 h-44 w-full overflow-hidden rounded-2xl border border-amber-200/70 bg-amber-50">
+                {illustUrl ? (
+                  <Image src={illustUrl} mode="aspectFill" className="block h-44 w-full" />
+                ) : null}
+                {isSelected ? (
+                  <View className="absolute left-1/2 top-4 -translate-x-1/2" style={{ width: 56, height: 52 }}>
+                    <View className="meal-steam-puff absolute bottom-1 rounded-full bg-white/85" style={{ width: 11, height: 11, left: 4 }} />
+                    <View className="meal-steam-puff absolute bottom-1 rounded-full bg-white/85" style={{ width: 11, height: 11, left: 23, animationDelay: '0.75s' }} />
+                    <View className="meal-steam-puff absolute bottom-1 rounded-full bg-white/85" style={{ width: 11, height: 11, left: 42, animationDelay: '1.5s' }} />
+                  </View>
+                ) : null}
+                <View
+                  className="absolute bottom-3 left-3 rounded-full border border-amber-200/40 px-3 py-1"
+                  style={{ backgroundColor: 'rgba(37, 22, 11, 0.78)' }}
+                >
+                  <Text className="text-sm font-medium text-amber-100">
+                    {isSelected ? activeFood.label : '今日餐盘 · 点选下方换菜'}
+                  </Text>
+                </View>
+              </View>
+            )
+          })()}
 
           {/* 菜品选择 */}
           <Text className="mb-2 block text-sm font-medium text-stone-700">今天吃的是什么？</Text>

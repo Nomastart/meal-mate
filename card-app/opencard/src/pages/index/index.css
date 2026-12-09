@@ -140,6 +140,105 @@
   font-weight: 500;
 }
 
+/* ===== 顶部餐盘：内置 Q 版美食插画展示区（预设素材，无 UGC） ===== */
+/* 高度弹性：小档约 60px 基准；中档及以上吸收余高（上限 200px），插画随卡变高 */
+.meal-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex-grow: 1;
+  flex-shrink: 0;
+  flex-basis: 56px;
+  min-height: 56px;
+  max-height: 200px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+  background-image: radial-gradient(
+    circle at 50% 55%,
+    rgba(255, 214, 165, 0.4) 0%,
+    rgba(255, 214, 165, 0) 72%
+  );
+  border: 1px solid var(--line-primary);
+}
+
+.meal-plate-img {
+  width: 100%;
+  height: 100%;
+  align-self: center;
+}
+
+/* 热气：三缕白色小圆自下而上循环飘散（transform/opacity 动画，Lynx 兼容） */
+.meal-steam {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  width: 48px;
+  height: 44px;
+  margin-left: -24px;
+}
+
+.meal-steam-puff {
+  position: absolute;
+  bottom: 4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.6);
+  animation: steamRise 2.2s ease-in-out infinite;
+}
+
+.puff-1 {
+  left: 4px;
+  animation-delay: 0s;
+}
+
+.puff-2 {
+  left: 19px;
+  animation-delay: 0.75s;
+}
+
+.puff-3 {
+  left: 34px;
+  animation-delay: 1.5s;
+}
+
+@keyframes steamRise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-28px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* 餐盘左下角菜品名徽标：选中菜品后显示对应名称 */
+.meal-plate-label {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 22, 11, 0.78);
+  border: 1px solid rgba(255, 226, 198, 0.28);
+}
+
+.meal-plate-label-text {
+  color: #ffe2c6;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 /* ===== 选择态 ===== */
 
 .meal-select {

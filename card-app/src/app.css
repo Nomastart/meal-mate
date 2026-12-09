@@ -1,2 +1,21 @@
 @import "weapp-tailwindcss";
 @import "@open-dy/vibecoding-sdk-taro/ui/tailwind.css";
+
+/* 顶部餐盘热气动画：三缕白色小圆自下而上循环飘散（transform/opacity 驱动，Tailwind 难以表达） */
+@keyframes meal-steam-rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-34px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+.meal-steam-puff {
+  animation: meal-steam-rise 2.2s ease-in-out infinite;
+}
