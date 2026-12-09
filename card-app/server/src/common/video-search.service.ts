@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { searchVideo } from '@open-dy/ai_coding_sdk/openapi';
 import type { VideoSearchParams, CallOptions } from '@open-dy/ai_coding_sdk/openapi';
+import { TextCensorService } from './text-censor.service';
 
 interface RawVideoItem {
   item_id?: string;
@@ -24,6 +25,8 @@ interface SearchVideoResult {
 export class VideoSearchService {
   private static readonly CACHE_TTL_MS = 10 * 60 * 1000;
   private cache = new Map<string, { expireAt: number; videos: VideoItem[] }>();
+
+  constructor(private readonly textCensor: TextCensorService) {}
 
   private resolveItemId(item: RawVideoItem): string {
     const direct = typeof item.item_id === 'string' ? item.item_id.trim() : '';
@@ -72,14 +75,38 @@ export class VideoSearchService {
         });
       }
 
-      this.cache.set(cacheKey, { expireAt: Date.now() + VideoSearchService.CACHE_TTL_MS, videos });
-      if (!videos.length) console.warn('[VideoSearch] 搜索成功但没有可用视频', keyword);
-      return { videos };
+      // 内容安全检测（censorText）：视频标题属平台返回的外部文本，
+      // 命中风险的标题做【不展示处理】（过滤对应视频），检测失败同样阻断展示。
+      const safeVideos = await this.filterUnsafeTitles(videos, delegateToken);
+
+      this.cache.set(cacheKey, { expireAt: Date.now() + VideoSearchService.CACHE_TTL_MS, videos: safeVideos });
+      if (!safeVideos.length) console.warn('[VideoSearch] 内容安全过滤后无可用视频', keyword);
+      return { videos: safeVideos };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('[VideoSearch] searchVideo failed:', message);
       return { videos: [], error: message };
     }
+  }
+
+  /**
+   * 对视频标题做文本内容安全检测：
+   * - 命中风险词的标题 → 对应视频整体不展示（不展示处理）；
+   * - 检测失败或未完成 → 同样不展示，确保输出内容安全性。
+   */
+  private async filterUnsafeTitles(videos: VideoItem[], delegateToken?: string): Promise<VideoItem[]> {
+    if (!videos.length) return videos;
+
+    // 标题为空的视频无法送审，直接视为不安全
+    const contents = videos.map((v) => v.title || ' ');
+    const safeFlags = await this.textCensor.batchCheck(contents, delegateToken);
+
+    const filtered = videos.filter((_, index) => safeFlags[index] === true);
+    const removed = videos.length - filtered.length;
+    if (removed > 0) {
+      console.warn(`[VideoSearch] 内容安全检测过滤 ${removed} 条视频（命中风险或检测未完成）`);
+    }
+    return filtered;
   }
 
   async searchWithFallback(

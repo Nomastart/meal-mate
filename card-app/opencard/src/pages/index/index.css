@@ -193,6 +193,12 @@
   line-height: 15px;
 }
 
+/* 命中风险内容时的提示样式：醒目警示色 */
+.meal-guide.is-risk {
+  color: #ff5b47;
+  font-weight: 600;
+}
+
 /* 入口合规提示：明确告知风险内容不展示并文案提示，满足审核要求 */
 .meal-photo-notice {
   width: 100%;

@@ -119,7 +119,8 @@ export default function Index() {
       const body = res?.data
       if (body?.success && body.data) {
         setReport(body.data)
-        setPhase('report')
+        // 用户已进入海报态时不回退到报告态，避免迟到的报告响应打断当前浏览
+        setPhase((prev) => (prev === 'poster' ? prev : 'report'))
       } else {
         Taro.showToast({ title: body?.message ?? '生成失败', icon: 'none' })
       }
@@ -277,6 +278,8 @@ export default function Index() {
         setPhotoPath(null)
         setAuditStatus('fail')
         setAuditMessage(audit.message)
+        // 风险内容不展示处理：清除图片并弹出明确文案提示
+        Taro.showToast({ title: audit.message, icon: 'none', duration: 2500 })
       } else {
         setAuditStatus('ok')
         setAuditMessage('')
@@ -531,14 +534,23 @@ export default function Index() {
               <View
                 className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/50 py-8"
               >
-                <Text className="text-2xl">📸</Text>
-                <Text className="mt-2 block text-sm text-stone-500">
-                  {auditStatus === 'fail'
-                    ? auditMessage
-                    : photoPath
-                      ? '图片正在加载中'
-                      : '拍一张今日餐食照片'}
-                </Text>
+                {auditStatus === 'fail' ? (
+                  <>
+                    <Text className="text-2xl">⚠️</Text>
+                    <Text className="mt-2 block text-center text-sm font-medium text-red-600">
+                      {auditMessage}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text className="text-2xl">📸</Text>
+                    <Text className="mt-2 block text-sm text-stone-500">
+                      {photoPath
+                        ? '图片正在加载中'
+                        : '拍一张今日餐食照片'}
+                    </Text>
+                  </>
+                )}
               </View>
             )}
             {auditStatus === 'checking' ? (
@@ -548,7 +560,7 @@ export default function Index() {
 
           {/* 合规提示：照片仅用于识别，含违法违规内容的图片将不展示并提示，满足审核要求 */}
           <Text className="mb-5 block text-center text-xs leading-4 text-stone-400">
-            照片仅用于识别菜品，含违法违规内容的图片将无法展示
+            照片仅用于识别菜品。因相关法律和要求，含违法违规内容的图片将无法展示
           </Text>
 
           {/* 菜品选择 */}
@@ -684,14 +696,25 @@ export default function Index() {
                 ))}
               </View>
             </View>
-          ) : null}
+          ) : (
+            /* 视频推荐全部经内容安全检测过滤或搜索无结果时，按平台要求提示不予展示 */
+            <View className="mt-4 rounded-xl border border-dashed border-stone-300 bg-white/60 px-4 py-5">
+              <Text className="block text-center text-sm text-stone-500">
+                因相关法律和要求，部分推荐内容不予展示；点「换一盘菜」可重新获取
+              </Text>
+            </View>
+          )}
 
           {/* 动作区 */}
           <View className="mt-5 flex flex-col gap-3">
             <Button className="w-full rounded-full bg-amber-500 text-base font-semibold text-white" onClick={handleReroll}>
               换一盘菜 / 换个搭子
             </Button>
-            <Button className="w-full rounded-full border border-amber-300 bg-white text-base font-semibold text-amber-700" onClick={handleGeneratePoster}>
+            <Button
+              className="w-full rounded-full border border-amber-300 bg-white text-base font-semibold text-amber-700"
+              onClick={handleGeneratePoster}
+              disabled={reportLoading}
+            >
               生成配餐海报
             </Button>
             <View className="mt-1 flex justify-center" onClick={handleBackToInput}>

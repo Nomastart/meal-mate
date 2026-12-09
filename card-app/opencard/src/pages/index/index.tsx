@@ -452,7 +452,7 @@ export default function IndexPage() {
                   onError={() => setPhotoFailed(true)}
                 />
               ) : (
-                <Text className="meal-guide">
+                <Text className={`meal-guide${auditStatus === "fail" ? " is-risk" : ""}`}>
                   {auditStatus === "fail"
                     ? auditMessage || "图片存在风险，请重新上传"
                     : auditStatus === "checking"
@@ -464,7 +464,7 @@ export default function IndexPage() {
               )}
             </View>
 
-            <Text className="meal-photo-notice">照片仅用于识别菜品，含违法违规内容的图片将无法展示</Text>
+            <Text className="meal-photo-notice">照片仅用于识别菜品。因相关法律和要求，含违法违规内容的图片将无法展示</Text>
 
             <Text className="meal-group-title">今天吃的是什么？</Text>
             <View className="meal-food-grid">
@@ -554,7 +554,9 @@ export default function IndexPage() {
               </>
             ) : (
               <View className="meal-video-empty">
-                <Text className="meal-video-empty-text">暂时没抓到合适视频，点「换个搭子」再试</Text>
+                <Text className="meal-video-empty-text">
+                  因相关法律和要求，部分推荐内容不予展示；点「换个搭子」可重新获取
+                </Text>
               </View>
             )}
           </View>
