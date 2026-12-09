@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "sdk_version": "0.1.37",
+  "commit_id": "01e9714d12642a7c5b13034059f246aa9e0bb586",
+  "run_id": "5f7f5f43-dcd1-438d-b729-6f7673ccb47b",
+  "status_file": "/workspace/project/card-app/.precheck/01e9714d12642a7c5b13034059f246aa9e0bb586/status.json",
+  "started_at": "2026-12-09T05:15:33.202Z",
+  "finished_at": "2026-12-09T05:15:50.701Z",
+  "duration_ms": 17499.381001,
+  "project": {
+    "root": "/workspace/project/card-app",
+    "git_root": "/workspace/project",
+    "target": "taro",
+    "dirty": true,
+    "tree_id": "e09aa0f0838a47906b6b963e2182784479d08cc8",
+    "worktree_fingerprint": "46f82e71cbb389e5d8523d24e9eb2cf622d2a917491125b6e9ad13e077ccd5a1"
+  },
+  "scope": {
+    "mode": "all",
+    "rule_ids": [
+      "project.verify",
+      "database.migration"
+    ],
+    "executed_rule_ids": [
+      "project.verify"
+    ],
+    "skipped_rule_ids": [
+      "database.migration"
+    ]
+  },
+  "script_results": [
+    {
+      "check_id": "project.verify",
+      "step_index": 0,
+      "validator": "project-verify",
+      "blocking": true,
+      "status": "pass",
+      "evidence": [
+        {
+          "command": "pnpm",
+          "args": [
+            "verify"
+          ],
+          "cwd": "/workspace/project/card-app",
+          "started_at": "2026-12-09T05:15:33.205Z",
+          "finished_at": "2026-12-09T05:15:50.581Z",
+          "exit_code": 0,
+          "signal": null,
+          "stdout": "\n> microapp@1.0.0 verify /workspace/project/card-app\n> vibecoding verify --target taro --auto-start --full\n\n[verify] === static ===\n[vibecoding] starting lint\n[vibecoding] starting build\n[vibecoding] starting taro-tt\n[vibecoding] starting server\n[vibecoding] starting closed-domain-server\n[vibecoding] starting opencard\n[vibecoding] starting database\n[vibecoding] starting feed-card\nAll validations passed!\n[lint] cardType=interest; config=/workspace/project/card-app/config/card-routing.json\n[vibecoding] completed feed-card\n[vibecoding] starting taro-text-css\n[vibecoding] starting taro-tsc\n[vibecoding] starting taro-eslint\n[vibecoding] starting server-sql\n[vibecoding] starting server-lint\n[vibecoding] starting server-tsc\n[vibecoding] starting server-eslint\n[vibecoding] starting opencard-lint\n[vibecoding] completed taro-text-css\n[vibecoding] completed server-sql\n[lint] cardType=interest; config=/workspace/project/card-app/config/card-routing.json\n[vibecoding] starting opencard-structure\n[vibecoding] starting opencard-widget-shell\n[vibecoding] starting opencard-lynx-css\n[vibecoding] starting opencard-text-css\n[vibecoding] starting opencard-tsc\n[vibecoding] starting opencard-eslint\n[vibecoding] completed opencard-structure\n[vibecoding] completed opencard-widget-shell\n[vibecoding] completed opencard-lynx-css\n[vibecoding] completed opencard-text-css\n\n> server@0.0.1 build /workspace/project/card-app/server\n> nest build && node scripts/extract-routes.js\n\n\n> closed-domain-server@0.0.1 build /workspace/project/card-app/closed-domain-server\n> nest build && node scripts/extract-routes.js\n\nvite v4.5.14 building for production...\ntransforming...\n[DEBUG] Script started\n[DEBUG] __dirname: /workspace/project/card-app/server/scripts\n[DEBUG] SQL directory: /workspace/project/card-app/server/sql\n[DEBUG] SQL directory exists: true\n[mysql-gate] DATABASE_TYPE=cloud_database，跳过 MySQL 等待和迁库\n👽 Taro v4.2.0\n\n[vibecoding] completed database\n[vibecoding] completed closed-domain-server\n[vibecoding] completed server\n[vibecoding] completed server-eslint\n\n/workspace/project/card-app/src/pages/index/index.tsx\n  457:6  warning  React Hook useEffect has a missing dependency: 'posterCanvas'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n✖ 1 problem (0 errors, 1 warning)\n\n[vibecoding] completed taro-eslint\nℹ tailwindcss-patcher 绑定 Tailwind CSS -> node_modules/.pnpm/@tailwindcss+postcss@4.3.2/node_modules/@tailwindcss/postcss (v4.3.2)\n✔ 当前使用 Tailwind CSS 版本为: 4.3.2\n[vibecoding] completed opencard-eslint\n[vibecoding] completed taro-tsc\n[vibecoding] completed opencard-tsc\n[vibecoding] completed opencard-lint\nℹ 根据 Vite 项目根目录自动推断 appType -> taro\n[vibecoding] completed server-tsc\n[vibecoding] completed server-lint\n[vibecoding] completed lint\nvite v4.5.14 building for production...\ntransforming...\n✓ 205 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/pages/index/index.json    0.06 kB │ gzip:  0.08 kB\ndist/pages/index/index.ttml    0.18 kB\ndist/utils.sjs                 0.39 kB\ndist/app.json                  0.41 kB │ gzip:  0.28 kB\ndist/app.ttss                  1.70 kB\ndist/base.ttml                 5.40 kB\ndist/pages/index/index.ttss   20.03 kB\ndist/common.js                 0.22 kB │ gzip:  0.19 kB │ map:   0.78 kB\ndist/babelHelpers.js          14.01 kB │ gzip:  4.16 kB │ map:  46.61 kB\ndist/pages/index/index.js     14.95 kB │ gzip:  4.52 kB │ map:  37.77 kB\ndist/vendors.js               17.85 kB │ gzip:  6.04 kB │ map:  71.71 kB\ndist/taro.js                 233.69 kB │ gzip: 72.83 kB │ map: 840.89 kB\n✓ built in 8.88s\n[vibecoding] completed opencard\n✓ 180 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist-tt/app.ttss                  0.03 kB\ndist-tt/pages/index/index.ttml    0.08 kB\ndist-tt/pages/index/index.json    0.13 kB │ gzip:  0.11 kB\ndist-tt/utils.sjs                 0.39 kB\ndist-tt/app.json                  0.52 kB │ gzip:  0.35 kB\ndist-tt/base.ttml                 6.39 kB\ndist-tt/app-origin.ttss          91.64 kB\ndist-tt/app.js                    0.76 kB │ gzip:  0.57 kB │ map:   0.58 kB\ndist-tt/babelHelpers.js          10.90 kB │ gzip:  4.02 kB │ map:  39.81 kB\ndist-tt/pages/index/index.js     19.60 kB │ gzip:  6.39 kB │ map:  59.15 kB\ndist-tt/vendors.js               67.73 kB │ gzip: 20.74 kB │ map: 291.82 kB\ndist-tt/taro.js                 220.86 kB │ gzip: 71.91 kB │ map: 802.53 kB\n\n[NetworkUrlAnalyzerPlugin] Collected 3 client route(s) -> /tmp/routes/client-routes.json\n\n✓ built in 6.75s\n[vibecoding] completed taro-tt\n=== 前后端路由一致性检测报告 ===\n\n--- 检测结果 ---\n\n所有前端静态请求路径均已在服务端注册对应路由，检测通过。\n[vibecoding] completed build\n[verify] static:server-artifact-file-count → OK (98/3000, /workspace/project/card-app/server).\n[verify] Static phase passed (all parallel tasks OK).\n[verify] === dynamic: ports ===\n[verify] Ports ready: backend:3000, closed-domain-backend:3001, main-h5:10086, opencard-h5:10087.\n[verify] === dynamic: feed API (/api/dy_card/data) ===\n[verify] /api/dy_card/data probe OK (success=true).\n[verify] All checks passed.\n",
+          "stderr": "WARN: OpenCard widget 底板校验未通过（1），不阻断构建\nsrc/pages/index/index.css:1:1 底板必须有非透明背景（background: var(--widget-bg)），禁止 transparent / none，不要让内容直接浮在 9:16 背景上。\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 unpipe listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 finish listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 unpipe listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 finish listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n",
+          "manifest": "/workspace/project/card-app/package.json",
+          "verify_script": "vibecoding verify --target taro --auto-start --full"
+        }
+      ],
+      "exit_code": 0,
+      "started_at": "2026-12-09T05:15:33.204Z",
+      "finished_at": "2026-12-09T05:15:50.583Z",
+      "duration_ms": 17378.776551
+    }
+  ],
+  "agent_checks": [
+    {
+      "check_id": "database.migration",
+      "step_index": 0,
+      "guide": "precheck/guides/database-migration.md",
+      "blocking": false,
+      "status": "skipped",
+      "reason": "Cloud database has not been provisioned: HAS_CALLED_DATABASE_INIT_TOOL is not 1, true or yes",
+      "guide_file": "/workspace/project/card-app/node_modules/.pnpm/@open-dy+vibecoding-cli@0.1.37_@open-dy+vibecoding-sdk-taro@0.1.26_bb2fb1d6bf49fec68865e6d4d90ca665_/node_modules/@open-dy/vibecoding-cli/precheck/guides/database-migration.md"
+    }
+  ],
+  "overall_duration_ms": 17499,
+  "overall_finished_at": "2026-12-09T05:15:50.701Z",
+  "phase": "completed",
+  "status": "pass",
+  "exit_code": 0,
+  "rule_results": [
+    {
+      "check_id": "project.verify",
+      "name": "工程 pnpm verify 校验",
+      "blocking": true,
+      "status": "pass",
+      "started_at": "2026-12-09T05:15:33.204Z",
+      "finished_at": "2026-12-09T05:15:50.583Z",
+      "duration_ms": 17378.776551,
+      "steps": [
+        {
+          "check_id": "project.verify",
+          "step_index": 0,
+          "blocking": true,
+          "status": "pass",
+          "executor": "script",
+          "validator": "project-verify",
+          "evidence": [
+            {
+              "command": "pnpm",
+              "args": [
+                "verify"
+              ],
+              "cwd": "/workspace/project/card-app",
+              "started_at": "2026-12-09T05:15:33.205Z",
+              "finished_at": "2026-12-09T05:15:50.581Z",
+              "exit_code": 0,
+              "signal": null,
+              "stdout": "\n> microapp@1.0.0 verify /workspace/project/card-app\n> vibecoding verify --target taro --auto-start --full\n\n[verify] === static ===\n[vibecoding] starting lint\n[vibecoding] starting build\n[vibecoding] starting taro-tt\n[vibecoding] starting server\n[vibecoding] starting closed-domain-server\n[vibecoding] starting opencard\n[vibecoding] starting database\n[vibecoding] starting feed-card\nAll validations passed!\n[lint] cardType=interest; config=/workspace/project/card-app/config/card-routing.json\n[vibecoding] completed feed-card\n[vibecoding] starting taro-text-css\n[vibecoding] starting taro-tsc\n[vibecoding] starting taro-eslint\n[vibecoding] starting server-sql\n[vibecoding] starting server-lint\n[vibecoding] starting server-tsc\n[vibecoding] starting server-eslint\n[vibecoding] starting opencard-lint\n[vibecoding] completed taro-text-css\n[vibecoding] completed server-sql\n[lint] cardType=interest; config=/workspace/project/card-app/config/card-routing.json\n[vibecoding] starting opencard-structure\n[vibecoding] starting opencard-widget-shell\n[vibecoding] starting opencard-lynx-css\n[vibecoding] starting opencard-text-css\n[vibecoding] starting opencard-tsc\n[vibecoding] starting opencard-eslint\n[vibecoding] completed opencard-structure\n[vibecoding] completed opencard-widget-shell\n[vibecoding] completed opencard-lynx-css\n[vibecoding] completed opencard-text-css\n\n> server@0.0.1 build /workspace/project/card-app/server\n> nest build && node scripts/extract-routes.js\n\n\n> closed-domain-server@0.0.1 build /workspace/project/card-app/closed-domain-server\n> nest build && node scripts/extract-routes.js\n\nvite v4.5.14 building for production...\ntransforming...\n[DEBUG] Script started\n[DEBUG] __dirname: /workspace/project/card-app/server/scripts\n[DEBUG] SQL directory: /workspace/project/card-app/server/sql\n[DEBUG] SQL directory exists: true\n[mysql-gate] DATABASE_TYPE=cloud_database，跳过 MySQL 等待和迁库\n👽 Taro v4.2.0\n\n[vibecoding] completed database\n[vibecoding] completed closed-domain-server\n[vibecoding] completed server\n[vibecoding] completed server-eslint\n\n/workspace/project/card-app/src/pages/index/index.tsx\n  457:6  warning  React Hook useEffect has a missing dependency: 'posterCanvas'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n✖ 1 problem (0 errors, 1 warning)\n\n[vibecoding] completed taro-eslint\nℹ tailwindcss-patcher 绑定 Tailwind CSS -> node_modules/.pnpm/@tailwindcss+postcss@4.3.2/node_modules/@tailwindcss/postcss (v4.3.2)\n✔ 当前使用 Tailwind CSS 版本为: 4.3.2\n[vibecoding] completed opencard-eslint\n[vibecoding] completed taro-tsc\n[vibecoding] completed opencard-tsc\n[vibecoding] completed opencard-lint\nℹ 根据 Vite 项目根目录自动推断 appType -> taro\n[vibecoding] completed server-tsc\n[vibecoding] completed server-lint\n[vibecoding] completed lint\nvite v4.5.14 building for production...\ntransforming...\n✓ 205 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/pages/index/index.json    0.06 kB │ gzip:  0.08 kB\ndist/pages/index/index.ttml    0.18 kB\ndist/utils.sjs                 0.39 kB\ndist/app.json                  0.41 kB │ gzip:  0.28 kB\ndist/app.ttss                  1.70 kB\ndist/base.ttml                 5.40 kB\ndist/pages/index/index.ttss   20.03 kB\ndist/common.js                 0.22 kB │ gzip:  0.19 kB │ map:   0.78 kB\ndist/babelHelpers.js          14.01 kB │ gzip:  4.16 kB │ map:  46.61 kB\ndist/pages/index/index.js     14.95 kB │ gzip:  4.52 kB │ map:  37.77 kB\ndist/vendors.js               17.85 kB │ gzip:  6.04 kB │ map:  71.71 kB\ndist/taro.js                 233.69 kB │ gzip: 72.83 kB │ map: 840.89 kB\n✓ built in 8.88s\n[vibecoding] completed opencard\n✓ 180 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist-tt/app.ttss                  0.03 kB\ndist-tt/pages/index/index.ttml    0.08 kB\ndist-tt/pages/index/index.json    0.13 kB │ gzip:  0.11 kB\ndist-tt/utils.sjs                 0.39 kB\ndist-tt/app.json                  0.52 kB │ gzip:  0.35 kB\ndist-tt/base.ttml                 6.39 kB\ndist-tt/app-origin.ttss          91.64 kB\ndist-tt/app.js                    0.76 kB │ gzip:  0.57 kB │ map:   0.58 kB\ndist-tt/babelHelpers.js          10.90 kB │ gzip:  4.02 kB │ map:  39.81 kB\ndist-tt/pages/index/index.js     19.60 kB │ gzip:  6.39 kB │ map:  59.15 kB\ndist-tt/vendors.js               67.73 kB │ gzip: 20.74 kB │ map: 291.82 kB\ndist-tt/taro.js                 220.86 kB │ gzip: 71.91 kB │ map: 802.53 kB\n\n[NetworkUrlAnalyzerPlugin] Collected 3 client route(s) -> /tmp/routes/client-routes.json\n\n✓ built in 6.75s\n[vibecoding] completed taro-tt\n=== 前后端路由一致性检测报告 ===\n\n--- 检测结果 ---\n\n所有前端静态请求路径均已在服务端注册对应路由，检测通过。\n[vibecoding] completed build\n[verify] static:server-artifact-file-count → OK (98/3000, /workspace/project/card-app/server).\n[verify] Static phase passed (all parallel tasks OK).\n[verify] === dynamic: ports ===\n[verify] Ports ready: backend:3000, closed-domain-backend:3001, main-h5:10086, opencard-h5:10087.\n[verify] === dynamic: feed API (/api/dy_card/data) ===\n[verify] /api/dy_card/data probe OK (success=true).\n[verify] All checks passed.\n",
+              "stderr": "WARN: OpenCard widget 底板校验未通过（1），不阻断构建\nsrc/pages/index/index.css:1:1 底板必须有非透明背景（background: var(--widget-bg)），禁止 transparent / none，不要让内容直接浮在 9:16 背景上。\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 unpipe listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 finish listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 unpipe listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(node:60096) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 finish listeners added to [Socket]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n",
+              "manifest": "/workspace/project/card-app/package.json",
+              "verify_script": "vibecoding verify --target taro --auto-start --full"
+            }
+          ],
+          "exit_code": 0,
+          "started_at": "2026-12-09T05:15:33.204Z",
+          "finished_at": "2026-12-09T05:15:50.583Z",
+          "duration_ms": 17378.776551
+        }
+      ]
+    },
+    {
+      "check_id": "database.migration",
+      "name": "数据库适配与迁移",
+      "blocking": false,
+      "status": "skipped",
+      "started_at": null,
+      "finished_at": null,
+      "duration_ms": 0,
+      "steps": [
+        {
+          "check_id": "database.migration",
+          "step_index": 0,
+          "blocking": false,
+          "status": "skipped",
+          "executor": "agent",
+          "guide": "precheck/guides/database-migration.md",
+          "reason": "Cloud database has not been provisioned: HAS_CALLED_DATABASE_INIT_TOOL is not 1, true or yes",
+          "guide_file": "/workspace/project/card-app/node_modules/.pnpm/@open-dy+vibecoding-cli@0.1.37_@open-dy+vibecoding-sdk-taro@0.1.26_bb2fb1d6bf49fec68865e6d4d90ca665_/node_modules/@open-dy/vibecoding-cli/precheck/guides/database-migration.md",
+          "started_at": null,
+          "finished_at": null,
+          "duration_ms": 0
+        }
+      ]
+    }
+  ]
+}
