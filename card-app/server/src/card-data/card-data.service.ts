@@ -71,8 +71,6 @@ export class CardDataService {
           foodTags: FOOD_TAGS,
           moods: MOOD_TAGS,
           submitLabel: '帮我匹配',
-          cameraLabel: '拍张照',
-          cameraHint: '拍下眼前的饭，再选个口味标签',
         },
         result: {
           rerollLabel: '换一盘菜 / 换个搭子',

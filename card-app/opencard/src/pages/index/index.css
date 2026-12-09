@@ -152,123 +152,13 @@
   min-height: 0;
 }
 
-.meal-top {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 10px;
-  flex-shrink: 0;
-}
-
-.meal-camera {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  margin-right: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--bg-primary);
-  border: 1px solid var(--line-primary);
-  flex-grow: 0;
-  flex-shrink: 0;
-  flex-basis: auto;
-}
-
-.meal-camera-text {
-  color: var(--text-primary);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
 .meal-guide {
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: 0;
-  min-width: 0;
+  width: 100%;
+  margin-bottom: 8px;
   color: var(--text-tertiary);
   font-size: 11px;
   line-height: 15px;
-}
-
-/* 命中风险内容时的提示样式：醒目警示色 */
-.meal-guide.is-risk {
-  color: #ff5b47;
-  font-weight: 600;
-}
-
-/* 入口合规提示：明确告知风险内容不展示并文案提示，满足审核要求 */
-.meal-photo-notice {
-  width: 100%;
-  margin: 1px 0 5px;
-  color: var(--text-tertiary);
-  font-size: 10px;
-  line-height: 12px;
-}
-
-.meal-photo-banner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  flex-grow: 1;
   flex-shrink: 0;
-  flex-basis: 50px;
-  min-height: 50px;
-  max-height: 160px;
-  margin-bottom: 4px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--bg-subtle);
-  border: 1px solid var(--line-primary);
-}
-
-.meal-photo-banner-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* 右下角「换张餐照」操作徽标：点击横幅任意位置即可重选 */
-.meal-photo-badge {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(37, 22, 11, 0.78);
-  border: 1px solid rgba(255, 226, 198, 0.28);
-}
-
-.meal-photo-badge-text {
-  color: #ffe2c6;
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-/* 左下角检测状态提示：审核进行中用中性文案占位 */
-.meal-photo-status {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(37, 22, 11, 0.78);
-}
-
-.meal-photo-status-text {
-  color: rgba(255, 226, 198, 0.88);
-  font-size: 10px;
-  line-height: 14px;
-  white-space: nowrap;
 }
 
 .meal-group-title {
@@ -288,6 +178,59 @@
   gap: 4px;
   width: 100%;
   margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.meal-tag {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc((100% - 8px) / 3);
+  padding: 5px 2px;
+  border-radius: 10px;
+  background: var(--item-bg);
+  border: 1px solid var(--item-border);
+  flex-grow: 0;
+  flex-shrink: 1;
+  flex-basis: auto;
+}
+
+.meal-tag.is-selected {
+  background: var(--item-selected-bg);
+  border: 1px solid var(--item-selected-border);
+}
+
+.meal-tag-label {
+  color: var(--text-primary);
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.meal-tag.is-selected .meal-tag-label {
+  color: var(--item-selected-text);
+}
+
+.meal-tag-desc {
+  margin-top: 2px;
+  color: var(--text-quaternary);
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.meal-tag.is-selected .meal-tag-desc {
+  color: var(--item-selected-text);
+}
+
+.meal-mood-row {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  width: 100%;
   flex-shrink: 0;
 }
 

@@ -34,8 +34,6 @@ export interface SelectViewPayload {
   foodTags: FoodTag[];
   moods: MoodTag[];
   submitLabel: string;
-  cameraLabel: string;
-  cameraHint: string;
 }
 
 export interface ResultViewPayload {

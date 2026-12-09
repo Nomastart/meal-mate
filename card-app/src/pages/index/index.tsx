@@ -1,48 +1,17 @@
 /**
  * 「今日下饭搭子」兴趣卡落地页。
- * 完整报告 / 换搭子 / 配餐海报 / 拍照识菜。
+ * 完整报告 / 换搭子 / 配餐海报。
  * Tailwind First — 静态样式用 className，动态值用 inline style。
  */
 import Taro, { useLoad } from '@tarojs/taro'
 import { View, Text, Image, Canvas } from '@tarojs/components'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@open-dy/vibecoding-sdk-taro/ui/button'
 import { CustomNavSpace } from '@/components/custom-nav-space'
 import { Network } from '@/network'
 import { useCanvas2D } from '@/lib/canvas-game'
 
 type Phase = 'loading' | 'input' | 'report' | 'poster'
-type AuditStatus = 'idle' | 'checking' | 'ok' | 'fail'
-
-/** 图片安全检测的客户端兜底超时，避免长期停留在「检测中」 */
-const AUDIT_TIMEOUT_MS = 12000
-
-function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return new Promise((resolve) => {
-    let settled = false
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true
-        resolve(fallback)
-      }
-    }, ms)
-    promise
-      .then((value) => {
-        if (!settled) {
-          settled = true
-          clearTimeout(timer)
-          resolve(value)
-        }
-      })
-      .catch(() => {
-        if (!settled) {
-          settled = true
-          clearTimeout(timer)
-          resolve(fallback)
-        }
-      })
-  })
-}
 
 interface Options {
   foodTags: { id: string; label: string; desc: string }[]
@@ -67,13 +36,8 @@ export default function Index() {
   const [report, setReport] = useState<Report | null>(null)
   const [selectedFood, setSelectedFood] = useState<string | null>(null)
   const [selectedMood, setSelectedMood] = useState<string | null>(null)
-  const [photoPath, setPhotoPath] = useState<string | null>(null)
-  const [photoFailed, setPhotoFailed] = useState(false)
-  const [posterPath, setPosterPath] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [reportLoading, setReportLoading] = useState(false)
-  const [auditStatus, setAuditStatus] = useState<AuditStatus>('idle')
-  const [auditMessage, setAuditMessage] = useState('')
   const drawingRef = useRef(false)
 
   const posterCanvas = useCanvas2D({
@@ -143,159 +107,6 @@ export default function Index() {
 
   const canSubmit = Boolean(selectedFood && selectedMood)
 
-  /**
-   * 读取本地图片为 base64（用于送审）。
-   * 优先级：TT 真机 getFileSystemManager → 浏览器环境 XMLHttpRequest + FileReader（预览可用）
-   */
-  const readImageAsBase64 = useCallback(async (path: string): Promise<string | null> => {
-    // 0) 本身就是 data URL 时直接取 base64 部分
-    if (typeof path === 'string' && path.startsWith('data:')) {
-      const idx = path.indexOf(',')
-      return idx >= 0 ? path.slice(idx + 1) : null
-    }
-    // 1) 真机：文件系统能力读 base64
-    try {
-      const fs = (Taro as any).getFileSystemManager?.()
-      if (fs?.readFile) {
-        const fromFs = await new Promise<string | null>((resolve) => {
-          try {
-            fs.readFile({
-              filePath: path,
-              encoding: 'base64',
-              success: (res: { data?: string }) => resolve(typeof res?.data === 'string' ? res.data : null),
-              fail: () => resolve(null),
-            })
-          } catch {
-            resolve(null)
-          }
-        })
-        if (fromFs) {
-          return fromFs
-        }
-      }
-    } catch {
-      // 忽略，继续走浏览器分支
-    }
-
-    // 2) 预览 / 浏览器环境：读取 blob 地址转 base64
-    if (typeof XMLHttpRequest === 'undefined' || typeof FileReader === 'undefined') {
-      return null
-    }
-    return await new Promise<string | null>((resolve) => {
-      try {
-        const xhr = new XMLHttpRequest()
-        xhr.open('GET', path, true)
-        xhr.responseType = 'blob'
-        xhr.onload = () => {
-          try {
-            const blob = xhr.response as Blob | null
-            if (!blob) {
-              resolve(null)
-              return
-            }
-            const reader = new FileReader()
-            reader.onloadend = () => {
-              const result = typeof reader.result === 'string' ? reader.result : ''
-              const base64 = result.includes(',') ? result.slice(result.indexOf(',') + 1) : ''
-              resolve(base64 || null)
-            }
-            reader.onerror = () => resolve(null)
-            reader.readAsDataURL(blob)
-          } catch {
-            resolve(null)
-          }
-        }
-        xhr.onerror = () => resolve(null)
-        xhr.send()
-      } catch {
-        resolve(null)
-      }
-    })
-  }, [])
-
-  /** 携带 base64 调用服务端图片安全检测（censorImage） */
-  const auditImageBase64 = useCallback(async (imageData: string): Promise<{ pass: boolean; message: string }> => {
-    if (!imageData) {
-      return { pass: false, message: '图片检测未完成，请重新上传' }
-    }
-    try {
-      const res = await withTimeout(
-        Network.request<{ success: boolean; data?: { pass?: boolean; message?: string }; message?: string }>({
-          url: '/api/meal/audit-image',
-          method: 'POST',
-          data: { image_data: imageData },
-        }),
-        AUDIT_TIMEOUT_MS,
-        null,
-      )
-      if (!res) {
-        return { pass: false, message: '图片检测未完成，请重新上传' }
-      }
-      const body = res?.data
-      if (body?.success && body.data?.pass) {
-        return { pass: true, message: '' }
-      }
-      const serverMessage = body?.message ?? body?.data?.message ?? ''
-      const isRisk = serverMessage.includes('风险')
-      return {
-        pass: false,
-        // 明确命中风险时提示"图片存在风险"；其余审核未完成/失败也给出明确提示，不静默重置
-        message: isRisk ? '图片存在风险，请重新上传' : '图片检测未完成，请重新上传',
-      }
-    } catch (error) {
-      console.error('[meal] auditImage failed', error)
-      return { pass: false, message: '图片检测未完成，请重新上传' }
-    }
-  }, [])
-
-  /** 上传餐食照片后先调用服务端图片安全检测（censorImage） */
-  const auditImage = useCallback(async (path: string): Promise<{ pass: boolean; message: string }> => {
-    const imageData = await readImageAsBase64(path)
-    return await auditImageBase64(imageData ?? '')
-  }, [readImageAsBase64, auditImageBase64])
-
-  /** 拍照 / 选图：Taro.chooseImage → 立即展示预览 → 异步送审（censorImage） */
-  const handleChoosePhoto = useCallback(async () => {
-    try {
-      const result = await Taro.chooseImage({
-        count: 1,
-        sourceType: ['album', 'camera'],
-        sizeType: ['compressed'],
-      })
-      const path = result?.tempFilePaths?.[0]
-      if (!path) return
-
-      // 乐观展示：选图后立即让用户看到预览；同步送内容安全检测，
-      // 命中风险时立即清除图片并提示，审核未完成保留图片展示
-      setPhotoPath(path)
-      setPhotoFailed(false)
-      setAuditStatus('checking')
-      setAuditMessage('')
-
-      const audit = await auditImage(path)
-      if (audit.pass) {
-        setAuditStatus('ok')
-        setAuditMessage('')
-      } else if (audit.message.includes('风险')) {
-        // 明确命中风险：不展示图片，文案提示重新上传
-        setPhotoPath(null)
-        setPhotoFailed(false)
-        setAuditStatus('fail')
-        setAuditMessage(audit.message)
-        Taro.showToast({ title: audit.message, icon: 'none', duration: 2500 })
-      } else {
-        // 审核未完成（网络/鉴权异常）：保留图片展示，不因审核故障剥夺用户预览
-        setAuditStatus('checking')
-        setAuditMessage('检测中')
-      }
-    } catch (error) {
-      const failure = error as { errMsg?: string }
-      if (typeof failure?.errMsg === 'string' && failure.errMsg.includes('cancel')) return
-      console.error('[meal] chooseImage failed', error)
-    }
-  }, [auditImage])
-
-
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return
     void fetchReport(selectedFood!, selectedMood!)
@@ -328,18 +139,6 @@ export default function Index() {
     console.log('[meal] navigateToVideoView success', detail)
   }, [])
 
-  /** 将远程/本地图片加载为 Canvas Image */
-  const loadCanvasImage = useCallback((src: string): Promise<any> => {
-    return new Promise((resolve, reject) => {
-      const canvas = posterCanvas.canvasRef.current
-      if (!canvas) return reject(new Error('canvas not ready'))
-      const img = canvas.createImage()
-      img.onload = () => resolve(img)
-      img.onerror = (e: unknown) => reject(e)
-      img.src = src
-    })
-  }, [posterCanvas.canvasRef])
-
   /** 绘制配餐海报 */
   const drawPoster = useCallback(async () => {
     const canvas = posterCanvas.canvasRef.current
@@ -361,29 +160,11 @@ export default function Index() {
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, W, 320)
 
-    // 餐照或圆形装饰
-    if (photoPath && !photoFailed) {
-      try {
-        const img = await loadCanvasImage(photoPath)
-        ctx.save()
-        ctx.beginPath()
-        ctx.arc(270, 160, 90, 0, Math.PI * 2)
-        ctx.clip()
-        ctx.drawImage(img, 180, 70, 180, 180)
-        ctx.restore()
-      } catch {
-        // 图片加载失败，画装饰圆
-        ctx.fillStyle = 'rgba(255,255,255,0.6)'
-        ctx.beginPath()
-        ctx.arc(270, 160, 90, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.6)'
-      ctx.beginPath()
-      ctx.arc(270, 160, 90, 0, Math.PI * 2)
-      ctx.fill()
-    }
+    // 圆形装饰
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'
+    ctx.beginPath()
+    ctx.arc(270, 160, 90, 0, Math.PI * 2)
+    ctx.fill()
 
     // 标题
     ctx.fillStyle = '#3A200E'
@@ -439,7 +220,7 @@ export default function Index() {
     ctx.fillText('来自抖音 · 今日下饭搭子', 270, 700)
 
     drawingRef.current = false
-  }, [posterCanvas.canvasRef, posterCanvas.ctxRef, report, photoPath, photoFailed, loadCanvasImage])
+  }, [posterCanvas.canvasRef, posterCanvas.ctxRef, report])
 
   /** 进入海报态并绘制 */
   const handleGeneratePoster = useCallback(() => {
@@ -492,7 +273,6 @@ export default function Index() {
 
   const handlePosterBack = useCallback(() => {
     setPhase('report')
-    setPosterPath(null)
   }, [])
 
   return (
@@ -524,46 +304,6 @@ export default function Index() {
               动筷子前 5 秒，帮你选好今天边吃边看什么
             </Text>
           </View>
-
-          {/* 拍照区：选图后先送内容安全检测，审核通过才展示图片；风险内容不展示并文案提示 */}
-          <View className="meal-file-host mb-5 flex flex-col items-center rounded-2xl bg-white px-4 py-5" style={{ position: 'relative' }} onClick={() => void handleChoosePhoto()}>
-            {photoPath && !photoFailed ? (
-              <Image
-                src={photoPath}
-                mode="aspectFill"
-                className="h-36 w-36 rounded-xl shadow-sm"
-                onError={() => setPhotoFailed(true)}
-              />
-            ) : (
-              <View
-                className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/50 py-8"
-              >
-                {auditStatus === 'fail' ? (
-                  <>
-                    <Text className="text-2xl">⚠️</Text>
-                    <Text className="mt-2 block text-center text-sm font-medium text-red-600">
-                      {auditMessage}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text className="text-2xl">📸</Text>
-                    <Text className="mt-2 block text-sm text-stone-500">
-                      {auditStatus === 'checking' ? '正在检测图片安全性…' : '拍一张今日餐食照片'}
-                    </Text>
-                  </>
-                )}
-              </View>
-            )}
-            {auditStatus === 'checking' ? (
-              <Text className="mt-2 block text-xs text-amber-500">正在检测图片安全性…</Text>
-            ) : null}
-          </View>
-
-          {/* 合规提示：照片仅用于识别，含违法违规内容的图片将不展示并提示，满足审核要求 */}
-          <Text className="mb-5 block text-center text-xs leading-4 text-stone-400">
-            上传图片将进行内容安全检测。因相关法律和要求，含违法违规内容的图片将无法展示
-          </Text>
 
           {/* 菜品选择 */}
           <Text className="mb-2 block text-sm font-medium text-stone-700">今天吃的是什么？</Text>
