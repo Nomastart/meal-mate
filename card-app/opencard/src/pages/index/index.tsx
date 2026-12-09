@@ -310,7 +310,7 @@ export default function IndexPage() {
       return;
     }
 
-    // chooseImage（预览与真机统一路径）→ 送审 → 审核通过才展示图片
+    // chooseImage（预览与真机统一路径）→ 立即展示预览 → 异步送审（censorImage）
     try {
       const result = await taro.chooseImage({
         count: 1,
@@ -321,10 +321,9 @@ export default function IndexPage() {
       if (!path) {
         return;
       }
-      // 内容安全（censorImage）：先审核、后展示。
-      // 送审期间不展示图片本体，仅显示加载提示；确保风险内容与审核未完成的内容
-      // 都不会出现在卡面上（不展示处理），仅在审核明确通过后才展示。
-      setPhotoPath(null);
+      // 乐观展示：选图后立即让用户看到预览；同步送内容安全检测，
+      // 命中风险时立即清除图片并提示，审核未完成保留图片展示
+      setPhotoPath(path);
       setPhotoFailed(false);
       setAuditStatus("checking");
       setAuditMessage("");
@@ -336,8 +335,6 @@ export default function IndexPage() {
       }
 
       if (audit.pass) {
-        // 审核通过：展示图片
-        setPhotoPath(path);
         setAuditStatus("ok");
         setAuditMessage("");
       } else if (audit.message.includes("风险")) {
@@ -347,12 +344,9 @@ export default function IndexPage() {
         setAuditStatus("fail");
         setAuditMessage(audit.message);
       } else {
-        // 审核失败或未完成：同样阻断展示（不展示处理），回到初始态供用户重试；
-        // 符合「审核未完成时阻断后续流程」的合规要求
-        setPhotoPath(null);
-        setPhotoFailed(false);
-        setAuditStatus("idle");
-        setAuditMessage("");
+        // 审核未完成（网络/鉴权异常）：保留图片展示，不因审核故障剥夺用户预览
+        setAuditStatus("checking");
+        setAuditMessage("检测中");
       }
     } catch (error) {
       const failure = error as { errMsg?: string };

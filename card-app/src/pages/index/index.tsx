@@ -254,7 +254,7 @@ export default function Index() {
     return await auditImageBase64(imageData ?? '')
   }, [readImageAsBase64, auditImageBase64])
 
-  /** 拍照 / 选图：Taro.chooseImage（预览与真机统一路径）→ 送审 → 审核通过才展示 */
+  /** 拍照 / 选图：Taro.chooseImage → 立即展示预览 → 异步送审（censorImage） */
   const handleChoosePhoto = useCallback(async () => {
     try {
       const result = await Taro.chooseImage({
@@ -265,33 +265,28 @@ export default function Index() {
       const path = result?.tempFilePaths?.[0]
       if (!path) return
 
-      // 内容安全（censorImage）：先审核、后展示。
-      // 送审期间不展示图片本体，仅显示加载提示；确保风险内容与审核未完成的内容
-      // 都不会出现在页面上（不展示处理），仅在审核明确通过后才展示。
-      setPhotoPath(null)
+      // 乐观展示：选图后立即让用户看到预览；同步送内容安全检测，
+      // 命中风险时立即清除图片并提示，审核未完成保留图片展示
+      setPhotoPath(path)
       setPhotoFailed(false)
       setAuditStatus('checking')
       setAuditMessage('')
 
       const audit = await auditImage(path)
       if (audit.pass) {
-        // 审核通过：展示图片
-        setPhotoPath(path)
         setAuditStatus('ok')
         setAuditMessage('')
       } else if (audit.message.includes('风险')) {
         // 明确命中风险：不展示图片，文案提示重新上传
         setPhotoPath(null)
+        setPhotoFailed(false)
         setAuditStatus('fail')
         setAuditMessage(audit.message)
         Taro.showToast({ title: audit.message, icon: 'none', duration: 2500 })
       } else {
-        // 审核失败或未完成：不展示图片（阻断），给出明确提示而非静默重置，
-        // 让内容安全检测对用户可见
-        setPhotoPath(null)
-        setAuditStatus('fail')
-        setAuditMessage(audit.message)
-        Taro.showToast({ title: '图片检测未完成，请重新上传', icon: 'none', duration: 2500 })
+        // 审核未完成（网络/鉴权异常）：保留图片展示，不因审核故障剥夺用户预览
+        setAuditStatus('checking')
+        setAuditMessage('检测中')
       }
     } catch (error) {
       const failure = error as { errMsg?: string }
@@ -561,7 +556,7 @@ export default function Index() {
               </View>
             )}
             {auditStatus === 'checking' ? (
-              <Text className="mt-2 block text-xs text-amber-500">正在检测图片安全性，通过后自动展示</Text>
+              <Text className="mt-2 block text-xs text-amber-500">正在检测图片安全性…</Text>
             ) : null}
           </View>
 
