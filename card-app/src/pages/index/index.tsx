@@ -139,25 +139,19 @@ export default function Index() {
     setReport(null)
   }, [])
 
-  /** 视频跳转结果：按平台错误码细化提示，方便真机定位 */
-  const handleVideoNavigate = useCallback((event: DouyinOpenTypeDetailEvent) => {
-    const detail = event?.detail
-    if (detail?.errNo) {
-      console.error('[meal] navigateToVideoView failed', detail)
-      const msg =
-        detail.errNo === 21508
-          ? '当前抖音号未开通视频跳转能力，请在小程序后台关联设置中开通'
-          : detail.errNo === 21509 || detail.errNo === 21502
-          ? '该视频已失效，换一条试试'
-          : detail.errNo === 10301
-          ? '当前抖音版本不支持，请升级到最新版'
-          : detail.errNo === 10401
-          ? '打开视频失败，请稍后重试'
-          : '暂时打不开该视频（码' + detail.errNo + '），换一条试试'
-      Taro.showToast({ title: msg, icon: 'none' })
-      return
-    }
-    console.log('[meal] navigateToVideoView success', detail)
+  /** 点击视频卡片：复制链接到剪切板，提示去抖音搜索观看 */
+  const handleCopyVideoLink = useCallback((video: { itemId: string; title: string }) => {
+    const url = `https://www.douyin.com/video/${video.itemId}`
+    Taro.setClipboardData({
+      data: url,
+      success: () => {
+        Taro.showToast({ title: '链接已复制，去抖音搜索观看', icon: 'none' })
+      },
+      fail: () => {
+        console.error('[meal] setClipboardData failed for', video.itemId)
+        Taro.showToast({ title: '复制失败，请稍后重试', icon: 'none' })
+      },
+    })
   }, [])
 
   /** 绘制配餐海报 */
@@ -477,10 +471,10 @@ export default function Index() {
             </View>
           </View>
 
-          {/* 真实视频推荐：可点击直接跳转抖音播放页 */}
+          {/* 真实视频推荐：点击复制链接，去抖音搜索观看 */}
           {report.videos && report.videos.length > 0 ? (
             <View className="mt-4">
-              <Text className="mb-2 block text-sm font-medium text-stone-700">边吃边看 · 点开直接播放</Text>
+              <Text className="mb-2 block text-sm font-medium text-stone-700">边吃边看 · 点击复制链接</Text>
               <View className="flex flex-row items-stretch gap-2.5">
                 {report.videos.map((video) => (
                   <View key={video.itemId} className="relative flex flex-1 flex-col overflow-hidden rounded-xl">
@@ -490,21 +484,21 @@ export default function Index() {
                     <Text className="mt-1.5 block px-0.5 text-left text-xs leading-4 text-stone-600 line-clamp-2">
                       {video.title}
                     </Text>
-                    {/* 播放点击层：native Button 透明铺满卡片，避免其默认高度压缩封面布局 */}
+                    {/* 复制点击层：透明铺满卡片，点击复制视频链接到剪切板 */}
                     <Button
                       className="absolute inset-0 z-10 h-full w-full !p-0 border-transparent bg-transparent"
                       variant="ghost"
-                      openType="navigateToVideoView"
-                      dataVideoId={video.itemId}
-                      dataVideoType="share"
-                      onNavigateToVideoView={handleVideoNavigate}
-                      ariaLabel={`播放视频${video.title || '推荐'}`}
+                      onClick={() => handleCopyVideoLink(video)}
+                      ariaLabel={`复制链接${video.title || '推荐'}`}
                     >
-                      <Text className="sr-only">播放视频</Text>
+                      <Text className="sr-only">复制链接</Text>
                     </Button>
                   </View>
                 ))}
               </View>
+              <Text className="mt-2 block text-xs leading-5 text-stone-400">
+                视频链接已备好，复制后打开抖音即可观看
+              </Text>
             </View>
           ) : (
             /* 视频推荐全部经内容安全检测过滤或搜索无结果时，按平台要求提示不予展示 */

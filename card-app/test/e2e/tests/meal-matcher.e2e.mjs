@@ -133,11 +133,11 @@ test('落地页主路径：输入菜品心情并生成完整报告', {
 });
 
 /**
- * 视频跳转失败提示（H5 预览不支持 navigateToVideoView，但回调会触发错误码）
+ * 视频卡片点击复制链接（去抖音搜索观看）
  */
-test('报告态视频跳转失败提示', {
+test('报告态视频卡片点击复制链接', {
   tags: ['smoke', 'landing-video'],
-  checkpoints: ['视频按钮可点'],
+  checkpoints: ['复制链接提示'],
 }, async ({ page }) => {
   await page.open('landing', { readyText: '今日下饭搭子' });
   await page.getByRole('button', { name: '家常小炒', exact: false }).click();
@@ -145,9 +145,12 @@ test('报告态视频跳转失败提示', {
   await page.getByRole('button', { name: '帮我匹配' }).click();
   await page.waitForText('剧情长剧', { timeoutMs: 10000 });
 
-  // 点击视频按钮（H5 预览环境跳转必失败，验证按钮可点且不崩溃）
-  await page.getByRole('button', { name: '播放视频', exact: false }).nth(0).click();
-  await expect(page).toContainText('边吃边看 · 点开直接播放');
-  await page.screenshot({ path: '30-video-error.png' });
-  await page.checkpoint('视频按钮可点');
+  // 区域标题已改为「边吃边看 · 点击复制链接」
+  await expect(page).toContainText('边吃边看 · 点击复制链接');
+
+  // 点击视频卡片复制链接，验证不崩溃
+  await page.getByRole('button', { name: '复制链接', exact: false }).nth(0).click();
+  await expect(page).toContainText('边吃边看 · 点击复制链接');
+  await page.screenshot({ path: '30-video-copy.png' });
+  await page.checkpoint('复制链接提示');
 });

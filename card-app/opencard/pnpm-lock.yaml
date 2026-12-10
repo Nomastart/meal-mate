@@ -43,8 +43,8 @@ importers:
         specifier: ^9.18.0
         version: 9.39.5
       '@open-dy/vibecoding-cli':
-        specifier: ^0.1.37
-        version: 0.1.37(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))
+        specifier: ^0.1.40
+        version: 0.1.40(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))
       '@types/node':
         specifier: ^18.15.11
         version: 18.19.130
@@ -1215,8 +1215,8 @@ packages:
     resolution: {integrity: sha512-BidcO07b5goQ46KVCZcyW/VswTHqSA/oLFy5DfqJ82mtf9CBr0rotYH5vZWLbcL1ErqfiAP4bnkehwFUYSpHCw==}
     hasBin: true
 
-  '@open-dy/vibecoding-cli@0.1.37':
-    resolution: {integrity: sha512-05WafnmNkS2rhDxaXMZfc+WSXciK1HOFqZcl9ASjhDBRCEq/4Dgl1kKl8+zaS4U9JRg7v0Ze4ubTyJhEoVg9oA==}
+  '@open-dy/vibecoding-cli@0.1.40':
+    resolution: {integrity: sha512-Zas3/ig129br9E9N+9mll4DGCnKaIuE9n4ngv+4qg1aFAm3uy4t6ph99iGQQGEDjYtX7YvthRsI7ii0qZllAag==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
@@ -1358,11 +1358,11 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/plugin-inject@5.0.5':
-    resolution: {integrity: sha512-2+DEJbNBoPROPkgTDNe8/1YXWcqxbN5DTjASVIOx8HS+pITXushyNiBV56RB08zuptzz8gT3YfkqriTBVycepg==}
+  '@rollup/plugin-inject@5.1.0':
+    resolution: {integrity: sha512-H0YmikefqDZFAsP9EHweJQ8V5nOOIsAplzTmEvDTtKubvl/FNiPqczEdootDozyyqWBkMMSIOxwl/bczHetbXA==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0
+      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -2354,8 +2354,8 @@ packages:
   electron-to-chromium@1.5.392:
     resolution: {integrity: sha512-1yQq3VQCZRwsnYc67Oc+1fge6Lwtn0hzi6zmEVkB61Zx21kTbwJAW4dFLadl5Rc1tKhG/kSpYXnfiAhu0f0a1g==}
 
-  electron-to-chromium@1.5.503:
-    resolution: {integrity: sha512-6HYhslZLU7eTAmH/tryVGBETKLZHzk/77enRp95NxDAeGPH4mnEAeVJkwo5gK67duALbzUSH6oG4Jdcq9W/GKw==}
+  electron-to-chromium@1.5.505:
+    resolution: {integrity: sha512-kxiBs+FZMQyYMRjM1JMxwC374KRfarCiFnNSlCkFPEUqFOn2oDc8l3Nq2fEEkCuZ/L67GLJiPlVJkcGQcmnCEQ==}
 
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
@@ -3248,8 +3248,8 @@ packages:
     resolution: {integrity: sha512-wRNIrw4DmVLKQlbgOMdkMx27Wrpzes2hh5Jtbi2bjPd+4wJstWIqP5A+lscnqbm0xxmT5Bpg8Lec5ItEBwx6BQ==}
     engines: {node: '>=18'}
 
-  node-releases@2.0.67:
-    resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
+  node-releases@2.0.68:
+    resolution: {integrity: sha512-lZJDB8ekFEoJtlzAyNZnUXcMYT+bXeLvC4IwVJf4J1rCUfDlMPphEVPzj9b7ysEJqIglwP5qS92CXFqDCg5VxA==}
     engines: {node: '>=18'}
 
   normalize-path@3.0.0:
@@ -5423,7 +5423,7 @@ snapshots:
       '@babel/types': 7.29.7
       '@rnx-kit/babel-preset-metro-react-native': 1.1.8(@babel/core@7.29.7)(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@babel/runtime@7.29.17)
       '@rollup/plugin-babel': 6.1.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)(rollup@3.30.0)
-      '@rollup/plugin-inject': 5.0.5(rollup@3.30.0)
+      '@rollup/plugin-inject': 5.1.0(rollup@3.30.0)
       '@rollup/plugin-terser': 0.4.4(rollup@3.30.0)
       '@rollup/pluginutils': 5.6.0(rollup@3.30.0)
       '@stencil/core': 2.22.3
@@ -5531,7 +5531,7 @@ snapshots:
       - tsx
       - typescript
 
-  '@open-dy/vibecoding-cli@0.1.37(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))':
+  '@open-dy/vibecoding-cli@0.1.40(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))':
     dependencies:
       '@babel/parser': 7.29.18
       ajv: 8.20.0
@@ -5650,7 +5650,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@rollup/plugin-inject@5.0.5(rollup@3.30.0)':
+  '@rollup/plugin-inject@5.1.0(rollup@3.30.0)':
     dependencies:
       '@rollup/pluginutils': 5.6.0(rollup@3.30.0)
       estree-walker: 2.0.2
@@ -6306,8 +6306,8 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.43
       caniuse-lite: 1.0.30001832
-      electron-to-chromium: 1.5.503
-      node-releases: 2.0.67
+      electron-to-chromium: 1.5.505
+      node-releases: 2.0.68
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
   buffer-alloc-unsafe@1.1.0: {}
@@ -6694,7 +6694,7 @@ snapshots:
 
   electron-to-chromium@1.5.392: {}
 
-  electron-to-chromium@1.5.503: {}
+  electron-to-chromium@1.5.505: {}
 
   emoji-regex@8.0.0: {}
 
@@ -7638,7 +7638,7 @@ snapshots:
 
   node-releases@2.0.51: {}
 
-  node-releases@2.0.67: {}
+  node-releases@2.0.68: {}
 
   normalize-path@3.0.0: {}
 

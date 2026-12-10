@@ -129,16 +129,6 @@ export default function IndexPage() {
     setPhase("select");
   }, []);
 
-  /** 视频跳转结果：失败时记录完整信息，保留卡片内容 */
-  const handleVideoNavigate = useCallback((event: DouyinOpenTypeDetailEvent) => {
-    const detail = event?.detail;
-    if (detail?.errNo) {
-      console.error("[meal-card] navigateToVideoView failed", detail);
-      return;
-    }
-    console.log("[meal-card] navigateToVideoView success", detail);
-  }, []);
-
   const activeVideos = activeCombo?.videos ?? [];
 
   const handleRetry = useCallback(() => {
@@ -276,18 +266,12 @@ export default function IndexPage() {
             <Text className="meal-comment">{activeCombo.comment}</Text>
             {activeVideos.length > 0 ? (
               <>
-                <Text className="meal-video-title">边吃边看 · 点开直接播放</Text>
+                <Text className="meal-video-title">边吃边看 · 完整报告内复制链接</Text>
                 <View className="meal-video-list">
                   {activeVideos.map((video) => (
-                    <Button
+                    <View
                       key={video.itemId}
                       className="meal-video-card"
-                      hideBorder
-                      openType="navigateToVideoView"
-                      dataVideoId={video.itemId}
-                      dataVideoType="raw"
-                      onNavigateToVideoView={handleVideoNavigate}
-                      ariaLabel={`播放视频${video.title || "推荐"}`}
                     >
                       <View className="meal-video-cover">
                         <Image
@@ -297,7 +281,7 @@ export default function IndexPage() {
                         />
                       </View>
                       <Text className="meal-video-name">{video.title}</Text>
-                    </Button>
+                    </View>
                   ))}
                 </View>
               </>
