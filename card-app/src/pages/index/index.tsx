@@ -48,6 +48,7 @@ export default function Index() {
   const [loadError, setLoadError] = useState(false)
   const [reportLoading, setReportLoading] = useState(false)
   const [posterTempPath, setPosterTempPath] = useState('')
+  const [posterExportFailed, setPosterExportFailed] = useState(false)
   const drawingRef = useRef(false)
 
   const posterCanvas = useCanvas2D({
@@ -180,11 +181,16 @@ export default function Index() {
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, W, 320)
 
-    // 圆形装饰
+    // 圆形装饰 + 食物图标（用 emoji 绘制碗碟图案，避免空白圆圈）
     ctx.fillStyle = 'rgba(255,255,255,0.6)'
     ctx.beginPath()
     ctx.arc(270, 160, 90, 0, Math.PI * 2)
     ctx.fill()
+    ctx.font = 'bold 64px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#D9731A'
+    ctx.fillText('🍱', 270, 160)
 
     // 标题
     ctx.fillStyle = '#3A200E'
@@ -244,6 +250,8 @@ export default function Index() {
 
   /** 进入海报态并绘制 */
   const handleGeneratePoster = useCallback(() => {
+    setPosterExportFailed(false)
+    setPosterTempPath('')
     setPhase('poster')
   }, [])
 
@@ -257,23 +265,35 @@ export default function Index() {
     if (phase === 'poster' && posterCanvas.canvasReady && report) {
       void (async () => {
         await drawPoster()
-        // Canvas 绘制完成后导出临时图片路径，供 useShareAppMessage 的 imageUrl 使用
+        // Canvas V2 导出：toDataURL 生成 base64 → writeFile 写入临时目录 → 得到可分享的本地文件路径
         const canvas = posterCanvas.canvasRef.current
-        if (!canvas) return
+        if (!canvas || typeof canvas.toDataURL !== 'function') {
+          console.error('[meal] canvas toDataURL unavailable')
+          setPosterExportFailed(true)
+          return
+        }
         try {
-          const result = await new Promise<any>((resolve, reject) => {
-            Taro.canvasToTempFilePath({
-              canvas,
-              fileType: 'png',
-              success: resolve,
-              fail: reject,
-            } as any)
-          })
-          if (result?.tempFilePath) {
-            setPosterTempPath(result.tempFilePath)
+          const dataUrl = canvas.toDataURL('image/png')
+          const prefix = 'data:image/png;base64,'
+          if (!dataUrl.startsWith(prefix) || dataUrl.length <= prefix.length) {
+            throw new Error('Canvas 未生成有效 PNG')
           }
+          const fs = Taro.getFileSystemManager()
+          const filePath = `${Taro.env.USER_DATA_PATH}/meal-poster-${Date.now()}.png`
+          await new Promise<void>((resolve, reject) => {
+            fs.writeFile({
+              filePath,
+              data: dataUrl.slice(prefix.length),
+              encoding: 'base64',
+              success: () => resolve(),
+              fail: reject,
+            })
+          })
+          setPosterTempPath(filePath)
+          setPosterExportFailed(false)
         } catch (e) {
           console.error('[meal] export poster for share failed', e)
+          setPosterExportFailed(true)
         }
       })()
     }
@@ -542,10 +562,16 @@ export default function Index() {
                 }
                 disabled={!posterTempPath}
               >
-                {posterTempPath ? '分享给好友' : '海报生成中…'}
+                {posterTempPath
+                  ? '分享给好友'
+                  : posterExportFailed
+                  ? '海报生成失败，返回重试'
+                  : '海报生成中…'}
               </Button>
               <Text className="block text-center text-xs leading-5 text-stone-400">
-                通过抖音把这份下饭报告分享给你的饭搭子
+                {posterExportFailed
+                  ? '生成海报图片时出现问题，请返回报告后重新生成'
+                  : '通过抖音把这份下饭报告分享给你的饭搭子'}
               </Text>
               <View className="flex justify-center" onClick={handlePosterBack}>
                 <Text className="block text-sm text-stone-400 underline">返回报告</Text>
