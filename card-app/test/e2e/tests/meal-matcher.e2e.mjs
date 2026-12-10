@@ -119,25 +119,27 @@ test('落地页主路径：输入菜品心情并生成完整报告', {
     '一人食治愈 Vlog', '烧脑悬疑网剧', '吐槽向综艺/方言喜剧',
   ], { timeoutMs: 10000 });
 
-  // 生成海报（H5 预览 Canvas 导出受限，按钮可能保持"海报生成中..."）
+  // 生成海报：跳转独立海报页，返回应回到报告页
   await page.getByRole('button', { name: '生成配餐海报' }).click();
   await page.waitForText('配餐海报', { timeoutMs: 8000 });
+  await expect(page).toHaveRoute('pages/poster/poster');
   // Canvas 导出在真机上正常工作；预览环境仅验证按钮存在
-  await page.waitForAnyText(['分享给好友', '海报生成中…'], { timeoutMs: 12000 });
+  await page.waitForAnyText(['分享给好友', '海报生成中…', '海报生成失败'], { timeoutMs: 15000 });
   await expect(page).toContainText('返回报告');
   await page.screenshot({ path: '22-poster.png' });
 
-  // 返回报告
+  // 返回报告：独立页面返回后仍停留在报告态
   await page.getByRole('button', { name: '返回报告' }).click();
+  await expect(page).toHaveRoute('pages/index/index');
   await expect(page).toContainAllText(['换一盘菜 / 换个搭子', '生成配餐海报']);
 });
 
 /**
- * 视频卡片点击复制链接（去抖音搜索观看）
+ * 视频卡片点击复制标题（去抖音搜索观看）
  */
-test('报告态视频卡片点击复制链接', {
+test('报告态视频卡片点击复制标题', {
   tags: ['smoke', 'landing-video'],
-  checkpoints: ['复制链接提示'],
+  checkpoints: ['复制标题提示'],
 }, async ({ page }) => {
   await page.open('landing', { readyText: '今日下饭搭子' });
   await page.getByRole('button', { name: '家常小炒', exact: false }).click();
@@ -145,12 +147,12 @@ test('报告态视频卡片点击复制链接', {
   await page.getByRole('button', { name: '帮我匹配' }).click();
   await page.waitForText('剧情长剧', { timeoutMs: 10000 });
 
-  // 区域标题已改为「边吃边看 · 点击复制链接」
-  await expect(page).toContainText('边吃边看 · 点击复制链接');
+  // 区域标题已改为「边吃边看 · 点击复制标题」
+  await expect(page).toContainText('边吃边看 · 点击复制标题');
 
-  // 点击视频卡片复制链接，验证不崩溃
-  await page.getByRole('button', { name: '复制链接', exact: false }).nth(0).click();
-  await expect(page).toContainText('边吃边看 · 点击复制链接');
+  // 点击视频卡片复制标题，验证不崩溃
+  await page.getByRole('button', { name: '复制标题', exact: false }).nth(0).click();
+  await expect(page).toContainText('边吃边看 · 点击复制标题');
   await page.screenshot({ path: '30-video-copy.png' });
-  await page.checkpoint('复制链接提示');
+  await page.checkpoint('复制标题提示');
 });

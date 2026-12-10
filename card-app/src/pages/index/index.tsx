@@ -1,26 +1,17 @@
 /**
  * 「今日下饭搭子」兴趣卡落地页。
- * 完整报告 / 换搭子 / 配餐海报。
+ * 完整报告 / 换搭子 / 跳转配餐海报页。
  * Tailwind First — 静态样式用 className，动态值用 inline style。
  */
-import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro'
-import { View, Text, Image, Canvas } from '@tarojs/components'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import Taro, { useLoad } from '@tarojs/taro'
+import { View, Text, Image } from '@tarojs/components'
+import { useCallback, useState } from 'react'
 import { Button } from '@open-dy/vibecoding-sdk-taro/ui/button'
 import { CustomNavSpace } from '@/components/custom-nav-space'
 import { Network } from '@/network'
-import { useCanvas2D } from '@/lib/canvas-game'
+import { FOOD_ILLUSTRATIONS, setPosterPayload } from '@/lib/poster-store'
 
-type Phase = 'loading' | 'input' | 'report' | 'poster'
-
-/** 菜品 → 内置 Q 版美食插画（预设素材，无 UGC），与兴趣卡同一套素材 */
-const FOOD_ILLUSTRATIONS: Record<string, string> = {
-  malatang: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/d1d5bc30b316.jpeg',
-  light: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dcd3deb598c0.jpeg',
-  home: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dbb16d254fdb.jpeg',
-  night: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/3712e281cf3c.jpeg',
-  noodle: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/b5397aba2e2a.jpeg',
-}
+type Phase = 'loading' | 'input' | 'report'
 
 interface Options {
   foodTags: { id: string; label: string; desc: string }[]
@@ -47,15 +38,6 @@ export default function Index() {
   const [selectedMood, setSelectedMood] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [reportLoading, setReportLoading] = useState(false)
-  const [posterTempPath, setPosterTempPath] = useState('')
-  const [posterExportFailed, setPosterExportFailed] = useState(false)
-  const drawingRef = useRef(false)
-
-  const posterCanvas = useCanvas2D({
-    canvasId: 'posterCanvas',
-    logicalWidth: 540,
-    logicalHeight: 720,
-  })
 
 
   /** 加载菜品与心情选项 */
@@ -94,8 +76,7 @@ export default function Index() {
       const body = res?.data
       if (body?.success && body.data) {
         setReport(body.data)
-        // 用户已进入海报态时不回退到报告态，避免迟到的报告响应打断当前浏览
-        setPhase((prev) => (prev === 'poster' ? prev : 'report'))
+        setPhase('report')
       } else {
         Taro.showToast({ title: body?.message ?? '生成失败', icon: 'none' })
       }
@@ -139,172 +120,26 @@ export default function Index() {
     setReport(null)
   }, [])
 
-  /** 点击视频卡片：复制链接到剪切板，提示去抖音搜索观看 */
-  const handleCopyVideoLink = useCallback((video: { itemId: string; title: string }) => {
-    const url = `https://www.douyin.com/video/${video.itemId}`
+  /** 点击视频卡片：复制视频标题到剪切板，提示去抖音搜索观看 */
+  const handleCopyVideoTitle = useCallback((video: { title: string }) => {
     Taro.setClipboardData({
-      data: url,
+      data: video.title,
       success: () => {
-        Taro.showToast({ title: '链接已复制，去抖音搜索观看', icon: 'none' })
+        Taro.showToast({ title: '标题已复制，去抖音搜索观看', icon: 'none' })
       },
       fail: () => {
-        console.error('[meal] setClipboardData failed for', video.itemId)
+        console.error('[meal] setClipboardData failed for', video.title)
         Taro.showToast({ title: '复制失败，请稍后重试', icon: 'none' })
       },
     })
   }, [])
 
-  /** 绘制配餐海报 */
-  const drawPoster = useCallback(async () => {
-    const canvas = posterCanvas.canvasRef.current
-    const ctx = posterCanvas.ctxRef.current
-    if (!canvas || !ctx || !report || drawingRef.current) return
-    drawingRef.current = true
-
-    const W = 540
-    const H = 720
-
-    // 背景
-    ctx.fillStyle = '#FFF6EC'
-    ctx.fillRect(0, 0, W, H)
-
-    // 顶部暖色渐变
-    const grad = ctx.createLinearGradient(0, 0, 0, 320)
-    grad.addColorStop(0, '#FFB25C')
-    grad.addColorStop(1, '#FFE0B8')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, W, 320)
-
-    // 圆形装饰 + 食物图标（用 emoji 绘制碗碟图案，避免空白圆圈）
-    ctx.fillStyle = 'rgba(255,255,255,0.6)'
-    ctx.beginPath()
-    ctx.arc(270, 160, 90, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.font = 'bold 64px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = '#D9731A'
-    ctx.fillText('🍱', 270, 160)
-
-    // 标题
-    ctx.fillStyle = '#3A200E'
-    ctx.font = 'bold 38px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('今日下饭搭子', 270, 355)
-
-    // 搭配信息
-    ctx.font = '20px sans-serif'
-    ctx.fillStyle = '#8A6A4A'
-    ctx.fillText(`${report.foodLabel} × ${report.moodLabel}`, 270, 400)
-
-    // 推荐方向
-    ctx.font = 'bold 28px sans-serif'
-    ctx.fillStyle = '#D9731A'
-    ctx.fillText(report.direction, 270, 455)
-
-    // 关键词
-    ctx.font = '18px sans-serif'
-    ctx.fillStyle = '#6B4E2E'
-    ctx.fillText(`搜索关键词：${report.keywords.join(' · ')}`, 270, 498)
-
-    // 下饭指数
-    ctx.font = 'bold 58px sans-serif'
-    ctx.fillStyle = '#E58A2E'
-    ctx.fillText(`${report.score}`, 215, 568)
-    ctx.font = '18px sans-serif'
-    ctx.fillStyle = '#8A6A4A'
-    ctx.fillText('下饭指数', 285, 568)
-
-    // 点评（支持换行）
-    ctx.font = '18px sans-serif'
-    ctx.fillStyle = '#5A4030'
-    const maxCharsPerLine = 36
-    const lines: string[] = []
-    let remain = report.comment
-    while (remain.length > 0) {
-      if (remain.length <= maxCharsPerLine) {
-        lines.push(remain)
-        break
-      }
-      lines.push(remain.slice(0, maxCharsPerLine))
-      remain = remain.slice(maxCharsPerLine)
-    }
-    lines.forEach((line, i) => {
-      ctx.fillText(line, 270, 620 + i * 28)
-    })
-
-    // 底部
-    ctx.font = '14px sans-serif'
-    ctx.fillStyle = '#B09476'
-    ctx.fillText('来自抖音 · 今日下饭搭子', 270, 700)
-
-    drawingRef.current = false
-  }, [posterCanvas.canvasRef, posterCanvas.ctxRef, report])
-
-  /** 进入海报态并绘制 */
+  /** 跳转独立海报页：传入当前报告数据，返回自然回到报告页 */
   const handleGeneratePoster = useCallback(() => {
-    setPosterExportFailed(false)
-    setPosterTempPath('')
-    setPhase('poster')
-  }, [])
-
-  useEffect(() => {
-    if (phase === 'poster') {
-      posterCanvas.initCanvas()
-    }
-  }, [phase, posterCanvas.initCanvas])
-
-  useEffect(() => {
-    if (phase === 'poster' && posterCanvas.canvasReady && report) {
-      void (async () => {
-        await drawPoster()
-        // Canvas V2 导出：toDataURL 生成 base64 → writeFile 写入临时目录 → 得到可分享的本地文件路径
-        const canvas = posterCanvas.canvasRef.current
-        if (!canvas || typeof canvas.toDataURL !== 'function') {
-          console.error('[meal] canvas toDataURL unavailable')
-          setPosterExportFailed(true)
-          return
-        }
-        try {
-          const dataUrl = canvas.toDataURL('image/png')
-          const prefix = 'data:image/png;base64,'
-          if (!dataUrl.startsWith(prefix) || dataUrl.length <= prefix.length) {
-            throw new Error('Canvas 未生成有效 PNG')
-          }
-          const fs = Taro.getFileSystemManager()
-          const filePath = `${Taro.env.USER_DATA_PATH}/meal-poster-${Date.now()}.png`
-          await new Promise<void>((resolve, reject) => {
-            fs.writeFile({
-              filePath,
-              data: dataUrl.slice(prefix.length),
-              encoding: 'base64',
-              success: () => resolve(),
-              fail: reject,
-            })
-          })
-          setPosterTempPath(filePath)
-          setPosterExportFailed(false)
-        } catch (e) {
-          console.error('[meal] export poster for share failed', e)
-          setPosterExportFailed(true)
-        }
-      })()
-    }
-  }, [phase, posterCanvas.canvasReady, posterCanvas.canvasRef, report, drawPoster])
-
-  /** 抖音分享：分享小程序卡片，封面用 Canvas 生成的海报图 */
-  useShareAppMessage(() => ({
-    title: '今日下饭搭子 · 我的下饭报告',
-    path: '/pages/index/index',
-    imageUrl: posterTempPath,
-    success: () => console.log('[meal] share poster success'),
-    fail: (error: unknown) => console.error('[meal] share poster failed', error),
-  }))
-
-  const handlePosterBack = useCallback(() => {
-    setPhase('report')
-  }, [])
+    if (!report || !selectedFood) return
+    setPosterPayload({ report, foodId: selectedFood })
+    Taro.navigateTo({ url: '/pages/poster/poster' })
+  }, [report, selectedFood])
 
   return (
     <View className="flex min-h-screen flex-col bg-amber-50">
@@ -471,10 +306,10 @@ export default function Index() {
             </View>
           </View>
 
-          {/* 真实视频推荐：点击复制链接，去抖音搜索观看 */}
+          {/* 真实视频推荐：点击复制标题，去抖音搜索观看 */}
           {report.videos && report.videos.length > 0 ? (
             <View className="mt-4">
-              <Text className="mb-2 block text-sm font-medium text-stone-700">边吃边看 · 点击复制链接</Text>
+              <Text className="mb-2 block text-sm font-medium text-stone-700">边吃边看 · 点击复制标题</Text>
               <View className="flex flex-row items-stretch gap-2.5">
                 {report.videos.map((video) => (
                   <View key={video.itemId} className="relative flex flex-1 flex-col overflow-hidden rounded-xl">
@@ -484,20 +319,20 @@ export default function Index() {
                     <Text className="mt-1.5 block px-0.5 text-left text-xs leading-4 text-stone-600 line-clamp-2">
                       {video.title}
                     </Text>
-                    {/* 复制点击层：透明铺满卡片，点击复制视频链接到剪切板 */}
+                    {/* 复制点击层：透明铺满卡片，点击复制视频标题到剪切板 */}
                     <Button
                       className="absolute inset-0 z-10 h-full w-full !p-0 border-transparent bg-transparent"
                       variant="ghost"
-                      onClick={() => handleCopyVideoLink(video)}
-                      ariaLabel={`复制链接${video.title || '推荐'}`}
+                      onClick={() => handleCopyVideoTitle(video)}
+                      ariaLabel={`复制标题${video.title || '推荐'}`}
                     >
-                      <Text className="sr-only">复制链接</Text>
+                      <Text className="sr-only">复制标题</Text>
                     </Button>
                   </View>
                 ))}
               </View>
               <Text className="mt-2 block text-xs leading-5 text-stone-400">
-                视频链接已备好，复制后打开抖音即可观看
+                视频标题已备好，复制后去抖音搜索即可观看
               </Text>
             </View>
           ) : (
@@ -525,53 +360,6 @@ export default function Index() {
               <Text className="block text-sm text-stone-400 underline">重新选择菜品和心情</Text>
             </View>
           </View>
-        </View>
-      ) : null}
-
-      {/* ===== 海报态 ===== */}
-      {phase === 'poster' ? (
-        <View className="flex flex-col items-center px-5 pb-8 pt-2">
-          <Text className="mb-4 block text-lg font-bold text-stone-900">配餐海报</Text>
-
-          {/* Canvas 始终渲染，避免 initCanvas 因节点缺失而永久失败 */}
-          <Canvas
-            id="posterCanvas"
-            type="2d"
-            className="h-96 w-72 rounded-2xl shadow-lg"
-          />
-
-          {posterCanvas.canvasInitFailed ? (
-            <View className="mt-4 flex flex-col items-center">
-              <Text className="block text-base text-stone-500">画布生成失败，请返回重试</Text>
-              <Button className="mt-4 rounded-full bg-amber-500 text-white" onClick={handlePosterBack}>返回报告</Button>
-            </View>
-          ) : (
-            <View className="mt-6 flex w-full flex-col gap-3">
-              <Button
-                openType="share"
-                className={
-                  posterTempPath
-                    ? 'w-full rounded-full bg-amber-500 text-base font-semibold text-white'
-                    : 'w-full rounded-full bg-amber-300 text-base font-semibold text-white'
-                }
-                disabled={!posterTempPath}
-              >
-                {posterTempPath
-                  ? '分享给好友'
-                  : posterExportFailed
-                  ? '海报生成失败，返回重试'
-                  : '海报生成中…'}
-              </Button>
-              <Text className="block text-center text-xs leading-5 text-stone-400">
-                {posterExportFailed
-                  ? '生成海报图片时出现问题，请返回报告后重新生成'
-                  : '通过抖音把这份下饭报告分享给你的饭搭子'}
-              </Text>
-              <View className="flex justify-center" onClick={handlePosterBack}>
-                <Text className="block text-sm text-stone-400 underline">返回报告</Text>
-              </View>
-            </View>
-          )}
         </View>
       ) : null}
     </View>
