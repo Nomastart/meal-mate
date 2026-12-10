@@ -3,7 +3,7 @@
  * 完整报告 / 换搭子 / 配餐海报。
  * Tailwind First — 静态样式用 className，动态值用 inline style。
  */
-import Taro, { useLoad } from '@tarojs/taro'
+import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro'
 import { View, Text, Image, Canvas } from '@tarojs/components'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@open-dy/vibecoding-sdk-taro/ui/button'
@@ -47,6 +47,7 @@ export default function Index() {
   const [selectedMood, setSelectedMood] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [reportLoading, setReportLoading] = useState(false)
+  const [posterTempPath, setPosterTempPath] = useState('')
   const drawingRef = useRef(false)
 
   const posterCanvas = useCanvas2D({
@@ -137,12 +138,22 @@ export default function Index() {
     setReport(null)
   }, [])
 
-  /** 视频跳转结果：失败时记录完整信息并提示 */
+  /** 视频跳转结果：按平台错误码细化提示，方便真机定位 */
   const handleVideoNavigate = useCallback((event: DouyinOpenTypeDetailEvent) => {
     const detail = event?.detail
     if (detail?.errNo) {
       console.error('[meal] navigateToVideoView failed', detail)
-      Taro.showToast({ title: '暂时打不开该视频，换一条试试', icon: 'none' })
+      const msg =
+        detail.errNo === 21508
+          ? '当前抖音号未开通视频跳转能力，请在小程序后台关联设置中开通'
+          : detail.errNo === 21509 || detail.errNo === 21502
+          ? '该视频已失效，换一条试试'
+          : detail.errNo === 10301
+          ? '当前抖音版本不支持，请升级到最新版'
+          : detail.errNo === 10401
+          ? '打开视频失败，请稍后重试'
+          : '暂时打不开该视频（码' + detail.errNo + '），换一条试试'
+      Taro.showToast({ title: msg, icon: 'none' })
       return
     }
     console.log('[meal] navigateToVideoView success', detail)
@@ -244,41 +255,38 @@ export default function Index() {
 
   useEffect(() => {
     if (phase === 'poster' && posterCanvas.canvasReady && report) {
-      void drawPoster()
+      void (async () => {
+        await drawPoster()
+        // Canvas 绘制完成后导出临时图片路径，供 useShareAppMessage 的 imageUrl 使用
+        const canvas = posterCanvas.canvasRef.current
+        if (!canvas) return
+        try {
+          const result = await new Promise<any>((resolve, reject) => {
+            Taro.canvasToTempFilePath({
+              canvas,
+              fileType: 'png',
+              success: resolve,
+              fail: reject,
+            } as any)
+          })
+          if (result?.tempFilePath) {
+            setPosterTempPath(result.tempFilePath)
+          }
+        } catch (e) {
+          console.error('[meal] export poster for share failed', e)
+        }
+      })()
     }
-  }, [phase, posterCanvas.canvasReady, report, drawPoster])
+  }, [phase, posterCanvas.canvasReady, posterCanvas.canvasRef, report, drawPoster])
 
-  /** 保存海报到相册 */
-  const handleSavePoster = useCallback(async () => {
-    try {
-      // 重新导出确保画布是最新内容
-      const canvas = posterCanvas.canvasRef.current
-      if (!canvas) {
-        Taro.showToast({ title: '画布未就绪', icon: 'none' })
-        return
-      }
-      const result = await new Promise<any>((resolve, reject) => {
-        Taro.canvasToTempFilePath({
-          canvas,
-          fileType: 'png',
-          success: resolve,
-          fail: reject,
-        } as any)
-      })
-      await Taro.saveImageToPhotosAlbum({
-        filePath: result.tempFilePath,
-      })
-      Taro.showToast({ title: '已保存到相册', icon: 'success' })
-    } catch (error) {
-      const failure = error as { errMsg?: string }
-      if (typeof failure?.errMsg === 'string' && failure.errMsg.includes('auth deny')) {
-        Taro.showToast({ title: '需要相册权限才能保存', icon: 'none' })
-      } else {
-        console.error('[meal] save poster failed', error)
-        Taro.showToast({ title: '保存失败，请重试', icon: 'none' })
-      }
-    }
-  }, [posterCanvas.canvasRef])
+  /** 抖音分享：分享小程序卡片，封面用 Canvas 生成的海报图 */
+  useShareAppMessage(() => ({
+    title: '今日下饭搭子 · 我的下饭报告',
+    path: '/pages/index/index',
+    imageUrl: posterTempPath,
+    success: () => console.log('[meal] share poster success'),
+    fail: (error: unknown) => console.error('[meal] share poster failed', error),
+  }))
 
   const handlePosterBack = useCallback(() => {
     setPhase('report')
@@ -471,7 +479,9 @@ export default function Index() {
                       dataVideoType="share"
                       onNavigateToVideoView={handleVideoNavigate}
                       ariaLabel={`播放视频${video.title || '推荐'}`}
-                    />
+                    >
+                      <Text className="sr-only">播放视频</Text>
+                    </Button>
                   </View>
                 ))}
               </View>
@@ -523,9 +533,20 @@ export default function Index() {
             </View>
           ) : (
             <View className="mt-6 flex w-full flex-col gap-3">
-              <Button className="w-full rounded-full bg-amber-500 text-base font-semibold text-white" onClick={handleSavePoster}>
-                保存到相册
+              <Button
+                openType="share"
+                className={
+                  posterTempPath
+                    ? 'w-full rounded-full bg-amber-500 text-base font-semibold text-white'
+                    : 'w-full rounded-full bg-amber-300 text-base font-semibold text-white'
+                }
+                disabled={!posterTempPath}
+              >
+                {posterTempPath ? '分享给好友' : '海报生成中…'}
               </Button>
+              <Text className="block text-center text-xs leading-5 text-stone-400">
+                通过抖音把这份下饭报告分享给你的饭搭子
+              </Text>
               <View className="flex justify-center" onClick={handlePosterBack}>
                 <Text className="block text-sm text-stone-400 underline">返回报告</Text>
               </View>
