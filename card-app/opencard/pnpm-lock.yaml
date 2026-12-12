@@ -43,8 +43,8 @@ importers:
         specifier: ^9.18.0
         version: 9.39.5
       '@open-dy/vibecoding-cli':
-        specifier: ^0.1.40
-        version: 0.1.40(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))
+        specifier: ^0.1.41
+        version: 0.1.41(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))
       '@types/node':
         specifier: ^18.15.11
         version: 18.19.130
@@ -1215,8 +1215,8 @@ packages:
     resolution: {integrity: sha512-BidcO07b5goQ46KVCZcyW/VswTHqSA/oLFy5DfqJ82mtf9CBr0rotYH5vZWLbcL1ErqfiAP4bnkehwFUYSpHCw==}
     hasBin: true
 
-  '@open-dy/vibecoding-cli@0.1.40':
-    resolution: {integrity: sha512-Zas3/ig129br9E9N+9mll4DGCnKaIuE9n4ngv+4qg1aFAm3uy4t6ph99iGQQGEDjYtX7YvthRsI7ii0qZllAag==}
+  '@open-dy/vibecoding-cli@0.1.41':
+    resolution: {integrity: sha512-imQGC9gI5s3BhdQVvWwySQmiBV4nMIKU6w8zTFqDpE521aKFU4mj29T8725iWqPFzX9YDKmN5TWy8tNIH8mbKA==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
@@ -1376,8 +1376,8 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/pluginutils@5.6.0':
-    resolution: {integrity: sha512-sHGIxCuydUbd2Rr3eg5TQqXSIA5Gi7esaC0T+v1Wr4n2jbJMXb9r133pRajV+5HM3dgr0bJIQQPO6ZxXabFTYQ==}
+  '@rollup/pluginutils@5.6.1':
+    resolution: {integrity: sha512-UlITTvTz384lAedpWucinI8jncqZ8tTf4CqupMVwu5NAoLYkugx4qQuw6WhST2gYKjg5UKiklmg32imWF2bX8Q==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
@@ -5425,7 +5425,7 @@ snapshots:
       '@rollup/plugin-babel': 6.1.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)(rollup@3.30.0)
       '@rollup/plugin-inject': 5.1.0(rollup@3.30.0)
       '@rollup/plugin-terser': 0.4.4(rollup@3.30.0)
-      '@rollup/pluginutils': 5.6.0(rollup@3.30.0)
+      '@rollup/pluginutils': 5.6.1(rollup@3.30.0)
       '@stencil/core': 2.22.3
       '@swc/core': 1.3.96
       '@swc/register': 0.1.10(@swc/core@1.3.96)
@@ -5531,7 +5531,7 @@ snapshots:
       - tsx
       - typescript
 
-  '@open-dy/vibecoding-cli@0.1.40(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))':
+  '@open-dy/vibecoding-cli@0.1.41(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))':
     dependencies:
       '@babel/parser': 7.29.18
       ajv: 8.20.0
@@ -5643,7 +5643,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.7
       '@babel/helper-module-imports': 7.29.17
-      '@rollup/pluginutils': 5.6.0(rollup@3.30.0)
+      '@rollup/pluginutils': 5.6.1(rollup@3.30.0)
     optionalDependencies:
       '@types/babel__core': 7.20.5
       rollup: 3.30.0
@@ -5652,7 +5652,7 @@ snapshots:
 
   '@rollup/plugin-inject@5.1.0(rollup@3.30.0)':
     dependencies:
-      '@rollup/pluginutils': 5.6.0(rollup@3.30.0)
+      '@rollup/pluginutils': 5.6.1(rollup@3.30.0)
       estree-walker: 2.0.2
       magic-string: 0.30.21
     optionalDependencies:
@@ -5666,7 +5666,7 @@ snapshots:
     optionalDependencies:
       rollup: 3.30.0
 
-  '@rollup/pluginutils@5.6.0(rollup@3.30.0)':
+  '@rollup/pluginutils@5.6.1(rollup@3.30.0)':
     dependencies:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
