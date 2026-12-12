@@ -12,7 +12,7 @@
     "lint": "vibecoding-interest-card lint"
   },
   "dependencies": {
-    "@open-dy/vibecoding-sdk-opencard": "^0.1.28",
+    "@open-dy/vibecoding-sdk-opencard": "^0.1.29",
     "@vitejs/plugin-react": "^4.3.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0"
@@ -25,7 +25,7 @@
     "@babel/traverse": "^7.29.0",
     "@babel/types": "^7.29.0",
     "@eslint/js": "^9.18.0",
-    "@open-dy/vibecoding-cli": "^0.1.41",
+    "@open-dy/vibecoding-cli": "^0.1.42",
     "@types/node": "^18.15.11",
     "@types/react": "^18.0.0",
     "eslint": "^9.18.0",

@@ -6,5 +6,9 @@
     "routes": [
       "/api/dy_card/data"
     ]
+  },
+  "serverArtifacts": {
+    "serverFileEmpty": false,
+    "closedDomainServerFileEmpty": true
   }
 }

@@ -5,11 +5,14 @@
  */
 import Taro, { useLoad } from '@tarojs/taro'
 import { View, Text, Image } from '@tarojs/components'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@open-dy/vibecoding-sdk-taro/ui/button'
 import { CustomNavSpace } from '@/components/custom-nav-space'
 import { Network } from '@/network'
 import { FOOD_ILLUSTRATIONS, setPosterPayload } from '@/lib/poster-store'
+
+/** 隐私授权 resolve：同意时传 agree + 同意按钮 id；拒绝传 disagree，原隐私接口失败 */
+type PrivacyResolve = (result: { event: 'agree'; buttonId: string } | { event: 'disagree' }) => void
 
 type Phase = 'loading' | 'input' | 'report'
 
@@ -39,6 +42,34 @@ export default function Index() {
   const [loadError, setLoadError] = useState(false)
   const [reportLoading, setReportLoading] = useState(false)
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({})
+  /** 隐私授权弹窗可见性 */
+  const [privacyVisible, setPrivacyVisible] = useState(false)
+  /** 复制失败兜底弹层：展示完整标题供长按选择，并支持重试复制 */
+  const [searchHelper, setSearchHelper] = useState<{ title: string } | null>(null)
+  /** 等待用户授权结果的隐私接口 resolve 队列 */
+  const pendingPrivacyResolves = useRef<PrivacyResolve[]>([])
+
+  /** 注册隐私授权监听：触发时弹出自定义隐私协议弹窗，用户同意后原隐私接口继续执行 */
+  useEffect(() => {
+    const runtime = Taro as unknown as {
+      onNeedPrivacyAuthorization?: (listener: (resolve: PrivacyResolve) => void) => void
+    }
+    if (typeof runtime.onNeedPrivacyAuthorization !== 'function') return
+    runtime.onNeedPrivacyAuthorization((resolve) => {
+      pendingPrivacyResolves.current.push(resolve)
+      setPrivacyVisible(true)
+    })
+  }, [])
+
+  /** 结束隐私授权弹窗：把同意/拒绝结果分发给所有等待中的隐私接口 */
+  const finishPrivacy = useCallback(
+    (result: { event: 'agree'; buttonId: string } | { event: 'disagree' }) => {
+      const callbacks = pendingPrivacyResolves.current.splice(0)
+      setPrivacyVisible(false)
+      callbacks.forEach((resolve) => resolve(result))
+    },
+    [],
+  )
 
   /** 加载菜品与心情选项 */
   const fetchOptions = useCallback(async () => {
@@ -131,33 +162,57 @@ export default function Index() {
     setReport(null)
   }, [])
 
-  /** 点击搜索关键词胶囊：复制关键词到剪切板 */
-  const handleCopyKeyword = useCallback((keyword: string) => {
+  /** 统一复制入口：优先写剪贴板；失败时打开搜索引导弹层，保证功能始终可用 */
+  const copyText = useCallback((text: string, successTip: string) => {
+    if (!text) {
+      setSearchHelper({ title: '' })
+      return
+    }
     Taro.setClipboardData({
-      data: keyword,
+      data: text,
       success: () => {
-        Taro.showToast({ title: `已复制「${keyword}」，去抖音搜索开看`, icon: 'none' })
+        Taro.showToast({ title: successTip, icon: 'none' })
       },
-      fail: () => {
-        console.error('[meal] setClipboardData failed for keyword', keyword)
-        Taro.showToast({ title: '复制失败，请稍后重试', icon: 'none' })
+      fail: (error) => {
+        console.error('[meal] setClipboardData failed', text, error)
+        // 剪贴板不可用（如未授权隐私协议）时，展示完整标题供长按选择复制
+        setSearchHelper({ title: text })
       },
     })
   }, [])
 
+  /** 点击搜索关键词胶囊：复制关键词到剪切板 */
+  const handleCopyKeyword = useCallback(
+    (keyword: string) => {
+      copyText(keyword, `已复制「${keyword}」，去抖音搜索开看`)
+    },
+    [copyText],
+  )
+
   /** 点击视频卡片：复制视频标题到剪切板，提示去抖音搜索观看 */
-  const handleCopyVideoTitle = useCallback((video: { title: string }) => {
+  const handleCopyVideoTitle = useCallback(
+    (video: { title: string }) => {
+      copyText(video.title || '', '标题已复制，去抖音搜索观看')
+    },
+    [copyText],
+  )
+
+  /** 兜底弹层内重试复制 */
+  const handleRetryCopy = useCallback(() => {
+    if (!searchHelper?.title) return
     Taro.setClipboardData({
-      data: video.title,
+      data: searchHelper.title,
       success: () => {
+        setSearchHelper(null)
         Taro.showToast({ title: '标题已复制，去抖音搜索观看', icon: 'none' })
       },
-      fail: () => {
-        console.error('[meal] setClipboardData failed for', video.title)
-        Taro.showToast({ title: '复制失败，请稍后重试', icon: 'none' })
+      fail: (error) => {
+        console.error('[meal] retry copy failed', error)
+        Taro.showToast({ title: '请长按上方标题手动复制', icon: 'none' })
       },
     })
-  }, [])
+  }, [searchHelper])
+
 
   const handleCoverError = useCallback((itemId: string) => {
     setFailedCovers((prev) => (prev[itemId] ? prev : { ...prev, [itemId]: true }))
@@ -553,6 +608,77 @@ export default function Index() {
             </Button>
             <View className="mt-1 flex justify-center py-1" onClick={handleBackToInput}>
               <Text className="block text-sm text-amber-900/55 underline">重新选择菜品和心情</Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {/* 隐私授权弹窗：用户未授权时，触发剪贴板等隐私 API 前先弹出 */}
+      {privacyVisible ? (
+        <View
+          className="fixed inset-0 z-50 flex items-center justify-center px-8"
+          style={{ backgroundColor: 'rgba(34,18,8,0.45)' }}
+        >
+          <View className="w-full rounded-3xl bg-white p-6 shadow-xl">
+            <Text className="block text-base font-semibold text-stone-800">使用服务需授权</Text>
+            <Text className="mt-3 block text-sm leading-6 text-stone-600">
+              复制推荐标题需要读取剪切板能力。请阅读《今日下饭搭子隐私保护指引》了解详情，授权后即可使用。
+            </Text>
+            <View className="mt-5 flex flex-row gap-3">
+              <Button
+                className="h-10 flex-1 rounded-full bg-stone-100 text-sm text-stone-600"
+                onClick={() => finishPrivacy({ event: 'disagree' })}
+              >
+                暂不授权
+              </Button>
+              <Button
+                id="privacy-agree"
+                className="h-10 flex-1 rounded-full bg-amber-500 text-sm font-semibold text-white"
+                openType="agreePrivacyAuthorization"
+                onAgreePrivacyAuthorization={() =>
+                  finishPrivacy({ event: 'agree', buttonId: 'privacy-agree' })
+                }
+              >
+                阅读并同意
+              </Button>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {/* 复制失败兜底：展示完整标题供长按选择，并提供重试复制按钮 */}
+      {searchHelper ? (
+        <View
+          className="fixed inset-0 z-50 flex items-center justify-center px-8"
+          style={{ backgroundColor: 'rgba(34,18,8,0.45)' }}
+        >
+          <View className="w-full rounded-3xl bg-white p-6 shadow-xl">
+            <Text className="block text-base font-semibold text-stone-800">搜索同款视频</Text>
+            <Text className="mt-2 block text-xs text-stone-500">
+              自动复制暂不可用，长按下方标题手动复制，打开抖音搜索即可观看
+            </Text>
+            <View className="mt-3 rounded-2xl bg-amber-50 p-4">
+              <Text
+                selectable
+                className="block text-sm font-medium leading-6 text-amber-900"
+              >
+                {searchHelper.title || '（暂无标题）'}
+              </Text>
+            </View>
+            <View className="mt-5 flex flex-row gap-3">
+              <Button
+                className="h-10 flex-1 rounded-full bg-stone-100 text-sm text-stone-600"
+                onClick={() => setSearchHelper(null)}
+              >
+                知道了
+              </Button>
+              <Button
+                className="h-10 flex-1 rounded-full bg-amber-500 text-sm font-semibold text-white"
+                onClick={handleRetryCopy}
+                disabled={!searchHelper.title}
+              >
+                重试复制
+              </Button>
             </View>
           </View>
         </View>

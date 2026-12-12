@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@open-dy/vibecoding-sdk-opencard':
-        specifier: ^0.1.28
-        version: 0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3)
+        specifier: ^0.1.29
+        version: 0.1.29(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3)
       '@vitejs/plugin-react':
         specifier: ^4.3.0
         version: 4.7.0(vite@4.5.14(@types/node@18.19.130)(sass@1.109.0)(terser@5.51.4))
@@ -43,8 +43,8 @@ importers:
         specifier: ^9.18.0
         version: 9.39.5
       '@open-dy/vibecoding-cli':
-        specifier: ^0.1.41
-        version: 0.1.41(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))
+        specifier: ^0.1.42
+        version: 0.1.42(@open-dy/vibecoding-sdk-opencard@0.1.29(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))
       '@types/node':
         specifier: ^18.15.11
         version: 18.19.130
@@ -1215,21 +1215,21 @@ packages:
     resolution: {integrity: sha512-BidcO07b5goQ46KVCZcyW/VswTHqSA/oLFy5DfqJ82mtf9CBr0rotYH5vZWLbcL1ErqfiAP4bnkehwFUYSpHCw==}
     hasBin: true
 
-  '@open-dy/vibecoding-cli@0.1.41':
-    resolution: {integrity: sha512-imQGC9gI5s3BhdQVvWwySQmiBV4nMIKU6w8zTFqDpE521aKFU4mj29T8725iWqPFzX9YDKmN5TWy8tNIH8mbKA==}
+  '@open-dy/vibecoding-cli@0.1.42':
+    resolution: {integrity: sha512-sjA5AAzVO1s9Z5bgKhinkmAsSkeT0wrg9vHK8DktLuGMnJEVCZbxkoJGLDEvzXzoRu6Vi+dfrs84Gd+G6I8nJA==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
-      '@open-dy/vibecoding-sdk-opencard': 0.1.28
-      '@open-dy/vibecoding-sdk-taro': 0.1.26
+      '@open-dy/vibecoding-sdk-opencard': 0.1.29
+      '@open-dy/vibecoding-sdk-taro': 0.1.27
     peerDependenciesMeta:
       '@open-dy/vibecoding-sdk-opencard':
         optional: true
       '@open-dy/vibecoding-sdk-taro':
         optional: true
 
-  '@open-dy/vibecoding-sdk-opencard@0.1.28':
-    resolution: {integrity: sha512-CuRV628X8IW645HIntU2GlMD5YaZaBnOOw92tDCZT37ZtY56fOxpea4TZsM5j5rwB4S2aXdAXF66OX8gSKXulQ==}
+  '@open-dy/vibecoding-sdk-opencard@0.1.29':
+    resolution: {integrity: sha512-ZeouqKVlvGuAx84MBU3CKIdb1H0KESQSnvG1vQir5PwaQA/pUEiNhXXPs9tLv7Eos4kAVzeZvyKEbDzx7AnfZg==}
     peerDependencies:
       eslint: ^9.18.0
       react: ^18.0.0
@@ -1859,8 +1859,8 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  acorn@8.19.0:
-    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
+  acorn@8.19.2:
+    resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
     engines: {node: '>=0.4.0'}
     hasBin: true
 
@@ -1998,8 +1998,8 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  baseline-browser-mapping@2.11.43:
-    resolution: {integrity: sha512-eIcauK+vxL4+QPckplIkzxBlJtVec3UlcoOQJIDr43rq+SmUTdfw/qzGx7MqjBYoE5VbwyZU4QYP7qlm9wI+9w==}
+  baseline-browser-mapping@2.11.44:
+    resolution: {integrity: sha512-PLpJYAY52EQ4M5wQLvf3P4xUN5YkMKgvSj4blxNwUphH7AqgHzXSscLg1xGVHJp0Q7bWAONvTQ8NjUo3R5ERIw==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -2354,8 +2354,8 @@ packages:
   electron-to-chromium@1.5.392:
     resolution: {integrity: sha512-1yQq3VQCZRwsnYc67Oc+1fge6Lwtn0hzi6zmEVkB61Zx21kTbwJAW4dFLadl5Rc1tKhG/kSpYXnfiAhu0f0a1g==}
 
-  electron-to-chromium@1.5.505:
-    resolution: {integrity: sha512-kxiBs+FZMQyYMRjM1JMxwC374KRfarCiFnNSlCkFPEUqFOn2oDc8l3Nq2fEEkCuZ/L67GLJiPlVJkcGQcmnCEQ==}
+  electron-to-chromium@1.5.506:
+    resolution: {integrity: sha512-JhFskueBono6E/zOUXtRaCigBZ/jMcHXk5xhm3yIoQxTTSjmtff89uj8JbI7xUxRYuTJ5FhArUlfqF1MkD+wjw==}
 
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
@@ -3248,8 +3248,8 @@ packages:
     resolution: {integrity: sha512-wRNIrw4DmVLKQlbgOMdkMx27Wrpzes2hh5Jtbi2bjPd+4wJstWIqP5A+lscnqbm0xxmT5Bpg8Lec5ItEBwx6BQ==}
     engines: {node: '>=18'}
 
-  node-releases@2.0.68:
-    resolution: {integrity: sha512-lZJDB8ekFEoJtlzAyNZnUXcMYT+bXeLvC4IwVJf4J1rCUfDlMPphEVPzj9b7ysEJqIglwP5qS92CXFqDCg5VxA==}
+  node-releases@2.0.69:
+    resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
     engines: {node: '>=18'}
 
   normalize-path@3.0.0:
@@ -4098,8 +4098,8 @@ packages:
     resolution: {integrity: sha512-+4zXKdx7UnO+1jaN4l2lHVD+mFvnlZQP/6ljaJVb4SZiwIKeUnrT5l0gkT8z+n4hKpC+jpOv6O9R+gLtag7pSA==}
     engines: {node: '>=10.0.0'}
 
-  webpack-sources@3.7.1:
-    resolution: {integrity: sha512-mcxs7A2LsEdwsNqQburqS4QHPR2Ca3NGplUakn6J5GPQvnVZ4oD4IM4FJcT3f8AVN2e2EsjuIVxKj4rorHvyuQ==}
+  webpack-sources@3.8.0:
+    resolution: {integrity: sha512-b4GEBcvmxmkU8v5be9hcdtEKgV7TvtToOhCR/RZN2yqA5M02lAH00v1f7JzUhhmgcsrXFQXOYIeyHzdhHzItvQ==}
     engines: {node: '>=10.13.0'}
 
   whatwg-fetch@3.6.20:
@@ -5436,7 +5436,7 @@ snapshots:
       '@vitejs/plugin-legacy': 4.1.1(terser@5.51.4)(vite@4.5.14(@types/node@18.19.130)(sass@1.109.0)(terser@5.51.4))
       '@vitejs/plugin-react': 4.7.0(vite@4.5.14(@types/node@18.19.130)(sass@1.109.0)(terser@5.51.4))
       abortcontroller-polyfill: 1.7.8
-      acorn: 8.19.0
+      acorn: 8.19.2
       acorn-walk: 8.3.5
       adm-zip: 0.5.18
       ansi-escapes: 4.3.2
@@ -5511,7 +5511,7 @@ snapshots:
       vite: 4.5.14(@types/node@18.19.130)(sass@1.109.0)(terser@5.51.4)
       vite-plugin-static-copy: 0.17.1(vite@4.5.14(@types/node@18.19.130)(sass@1.109.0)(terser@5.51.4))
       webpack-merge: 5.10.0
-      webpack-sources: 3.7.1
+      webpack-sources: 3.8.0
       whatwg-fetch: 3.6.20
     transitivePeerDependencies:
       - '@babel/plugin-transform-typescript'
@@ -5531,15 +5531,15 @@ snapshots:
       - tsx
       - typescript
 
-  '@open-dy/vibecoding-cli@0.1.41(@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))':
+  '@open-dy/vibecoding-cli@0.1.42(@open-dy/vibecoding-sdk-opencard@0.1.29(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3))':
     dependencies:
       '@babel/parser': 7.29.18
       ajv: 8.20.0
       parse5: 7.3.0
     optionalDependencies:
-      '@open-dy/vibecoding-sdk-opencard': 0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3)
+      '@open-dy/vibecoding-sdk-opencard': 0.1.29(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3)
 
-  '@open-dy/vibecoding-sdk-opencard@0.1.28(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3)':
+  '@open-dy/vibecoding-sdk-opencard@0.1.29(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(eslint@9.39.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.109.0)(terser@5.51.4)(typescript-eslint@8.64.0(eslint@9.39.5)(typescript@5.9.3))(typescript@5.9.3)':
     dependencies:
       '@open-dy/opencard-taro': 0.1.25(@babel/plugin-transform-typescript@7.29.18(@babel/core@7.29.7))(@types/babel__core@7.20.5)(@types/node@18.19.130)(sass@1.109.0)(terser@5.51.4)(typescript@5.9.3)
       eslint: 9.39.5
@@ -6094,17 +6094,17 @@ snapshots:
     dependencies:
       acorn: 8.17.0
 
-  acorn-jsx@5.3.2(acorn@8.19.0):
+  acorn-jsx@5.3.2(acorn@8.19.2):
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
 
   acorn-walk@8.3.5:
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
 
   acorn@8.17.0: {}
 
-  acorn@8.19.0: {}
+  acorn@8.19.2: {}
 
   adm-zip@0.5.18: {}
 
@@ -6258,7 +6258,7 @@ snapshots:
 
   baseline-browser-mapping@2.10.43: {}
 
-  baseline-browser-mapping@2.11.43: {}
+  baseline-browser-mapping@2.11.44: {}
 
   binary-extensions@2.3.0: {}
 
@@ -6304,10 +6304,10 @@ snapshots:
 
   browserslist@4.29.6:
     dependencies:
-      baseline-browser-mapping: 2.11.43
+      baseline-browser-mapping: 2.11.44
       caniuse-lite: 1.0.30001832
-      electron-to-chromium: 1.5.505
-      node-releases: 2.0.68
+      electron-to-chromium: 1.5.506
+      node-releases: 2.0.69
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
   buffer-alloc-unsafe@1.1.0: {}
@@ -6694,7 +6694,7 @@ snapshots:
 
   electron-to-chromium@1.5.392: {}
 
-  electron-to-chromium@1.5.505: {}
+  electron-to-chromium@1.5.506: {}
 
   emoji-regex@8.0.0: {}
 
@@ -6893,8 +6893,8 @@ snapshots:
 
   espree@9.6.1:
     dependencies:
-      acorn: 8.19.0
-      acorn-jsx: 5.3.2(acorn@8.19.0)
+      acorn: 8.19.2
+      acorn-jsx: 5.3.2(acorn@8.19.2)
       eslint-visitor-keys: 3.4.3
 
   esquery@1.7.0:
@@ -7638,7 +7638,7 @@ snapshots:
 
   node-releases@2.0.51: {}
 
-  node-releases@2.0.68: {}
+  node-releases@2.0.69: {}
 
   normalize-path@3.0.0: {}
 
@@ -8308,7 +8308,7 @@ snapshots:
   terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
-      acorn: 8.19.0
+      acorn: 8.19.2
       commander: 2.20.3
       source-map-support: 0.5.21
 
@@ -8486,7 +8486,7 @@ snapshots:
       flat: 5.0.2
       wildcard: 2.0.1
 
-  webpack-sources@3.7.1: {}
+  webpack-sources@3.8.0: {}
 
   whatwg-fetch@3.6.20: {}
 
