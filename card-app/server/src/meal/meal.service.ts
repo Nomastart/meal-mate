@@ -4,7 +4,9 @@ import { censorImage } from '@open-dy/ai_coding_sdk/openapi';
 import type { ImageCensorParams, CallOptions } from '@open-dy/ai_coding_sdk/openapi';
 import { VideoSearchService } from '../common/video-search.service';
 import {
+  COMBO_GENRE_MAP,
   FOOD_SEARCH_KEYWORD,
+  GENRE_SEARCH_KEYWORDS,
   MOOD_WATCH_KEYWORDS,
   VIDEO_FALLBACK_KEYWORDS,
 } from './mood-search-keyword';
@@ -115,7 +117,10 @@ export class MealService {
 
     const advice = this.buildAdvice(combo.score, mood.id, food.label);
 
+    const genre = COMBO_GENRE_MAP[comboKey(foodId, moodId)];
+    const genreKeywords = genre ? GENRE_SEARCH_KEYWORDS[genre] : [];
     const keywords = [
+      ...genreKeywords,
       combo.direction,
       ...combo.keywords.slice(0, 2),
       ...(MOOD_WATCH_KEYWORDS[moodId] ?? []),

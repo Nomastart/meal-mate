@@ -2,7 +2,12 @@ import { HttpException, Injectable } from '@nestjs/common';
 import type { CardData, ComboResult, VideoItem } from './card-data.types';
 import { FOOD_TAGS, MOOD_TAGS, COMBOS } from './meal-matrix';
 import { VideoSearchService } from '../common/video-search.service';
-import { MOOD_WATCH_KEYWORDS, VIDEO_FALLBACK_KEYWORDS } from '../meal/mood-search-keyword';
+import {
+  COMBO_GENRE_MAP,
+  GENRE_SEARCH_KEYWORDS,
+  VIDEO_FALLBACK_KEYWORDS,
+  type WatchGenreKey,
+} from '../meal/mood-search-keyword';
 
 @Injectable()
 export class CardDataService {
@@ -15,45 +20,56 @@ export class CardDataService {
     return new Promise<T>((resolve) => {
       let settled = false;
       const timer = setTimeout(() => {
-        if (!settled) { settled = true; resolve(fallback); }
+        if (!settled) {
+          settled = true;
+          resolve(fallback);
+        }
       }, ms);
       promise
         .then((value) => {
-          if (!settled) { settled = true; clearTimeout(timer); resolve(value); }
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(value);
+          }
         })
         .catch(() => {
-          if (!settled) { settled = true; clearTimeout(timer); resolve(fallback); }
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(fallback);
+          }
         });
     });
   }
 
   /**
    * 组装 CardData payload。
-   * 按 3 种观影心情并行检索贴合「边吃边看什么」的真实下饭视频（3 路并行 + 级联兜底 + 超时预算），
-   * 搜索失败降级为空列表，不阻塞卡片渲染。结果按 moodId 附挂到对应组合上。
+   * 按 7 类具体观看题材并行检索真实视频（泡面番配动漫、脱口秀配脱口秀、悬疑剧配悬疑），
+   * 搜索失败降级为空列表，不阻塞卡片渲染。
    */
   async buildCardData(
     _openId?: string,
     delegateToken?: string,
     deviceId?: string,
   ): Promise<CardData> {
+    const genreKeys = Object.keys(GENRE_SEARCH_KEYWORDS) as WatchGenreKey[];
     const searches = await Promise.all(
-      MOOD_TAGS.map(async (mood) => {
-        const primaryList = MOOD_WATCH_KEYWORDS[mood.id] ?? [];
-        const keywords = [...primaryList, ...VIDEO_FALLBACK_KEYWORDS];
+      genreKeys.map(async (genre) => {
+        const keywords = [...GENRE_SEARCH_KEYWORDS[genre], ...VIDEO_FALLBACK_KEYWORDS];
         const result = await this.withTimeout(
           this.videoSearch.searchWithFallback(keywords, 3, deviceId, delegateToken),
           CardDataService.VIDEO_BUDGET_MS,
           { videos: [] as VideoItem[] },
         );
-        return { moodId: mood.id, videos: (result.videos ?? []).slice(0, 2) };
+        return { genre, videos: (result.videos ?? []).slice(0, 2) };
       }),
     );
 
-    const videosByMood: Record<string, VideoItem[]> = {};
+    const videosByGenre: Partial<Record<WatchGenreKey, VideoItem[]>> = {};
     let anyFallbackVideos: VideoItem[] = [];
     for (const item of searches) {
-      videosByMood[item.moodId] = item.videos;
+      videosByGenre[item.genre] = item.videos;
       if (anyFallbackVideos.length === 0 && item.videos.length > 0) {
         anyFallbackVideos = item.videos;
       }
@@ -61,8 +77,8 @@ export class CardDataService {
 
     const combos: Record<string, ComboResult> = {};
     for (const [key, combo] of Object.entries(COMBOS)) {
-      const moodId = key.split('-')[1] ?? '';
-      const matched = videosByMood[moodId];
+      const genre = COMBO_GENRE_MAP[key];
+      const matched = genre ? videosByGenre[genre] : undefined;
       combos[key] = {
         ...combo,
         videos: matched && matched.length > 0 ? matched : anyFallbackVideos,
@@ -80,11 +96,16 @@ export class CardDataService {
           moods: MOOD_TAGS,
           submitLabel: '帮我匹配',
           illustrations: {
-            malatang: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/d1d5bc30b316.jpeg',
-            light: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dcd3deb598c0.jpeg',
-            home: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dbb16d254fdb.jpeg',
-            night: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/3712e281cf3c.jpeg',
-            noodle: 'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/b5397aba2e2a.jpeg',
+            malatang:
+              'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/d1d5bc30b316.jpeg',
+            light:
+              'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dcd3deb598c0.jpeg',
+            home:
+              'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/dbb16d254fdb.jpeg',
+            night:
+              'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/3712e281cf3c.jpeg',
+            noodle:
+              'https://lf-aihub.douyinpic.com/obj/developer/card_7716502178994719551_ext/imagex-q75/b5397aba2e2a.jpeg',
           },
         },
         result: {

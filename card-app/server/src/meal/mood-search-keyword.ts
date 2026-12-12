@@ -1,12 +1,49 @@
 /**
  * 「今日下饭搭子」视频搜索关键词配置。
- * 优先按用户的「下饭观看心情 / 推荐题材」检索真实下饭节目/纪录片/Vlog/综艺，
- * 若细分词未命中或被内容安全过滤，再级联回退到对应菜品美食视频与通用下饭兜底词，兼顾贴题度与命中率。
+ * 按 15 组搭配所属的 7 类具体观看题材精准检索抖音视频（如泡面番搜治愈动漫、脱口秀搜脱口秀综艺、烧脑剧搜悬疑短剧），
+ * 确保推荐封面与推荐方向题材高度一致；若细分题材未命中，再级联回退到观影心情词与下饭美食兜底词。
  */
+export type WatchGenreKey =
+  | 'food_doc'
+  | 'anime_chill'
+  | 'vlog_chill'
+  | 'comedy_chill'
+  | 'suspense_drama'
+  | 'knowledge_doc'
+  | 'talkshow_variety';
+
+export const COMBO_GENRE_MAP: Record<string, WatchGenreKey> = {
+  'malatang-chill': 'food_doc',
+  'light-chill': 'vlog_chill',
+  'home-chill': 'comedy_chill',
+  'night-chill': 'anime_chill',
+  'noodle-chill': 'vlog_chill',
+  'malatang-brain': 'suspense_drama',
+  'light-brain': 'knowledge_doc',
+  'home-brain': 'suspense_drama',
+  'night-brain': 'suspense_drama',
+  'noodle-brain': 'suspense_drama',
+  'malatang-noisy': 'talkshow_variety',
+  'light-noisy': 'talkshow_variety',
+  'home-noisy': 'talkshow_variety',
+  'night-noisy': 'talkshow_variety',
+  'noodle-noisy': 'talkshow_variety',
+};
+
+export const GENRE_SEARCH_KEYWORDS: Record<WatchGenreKey, string[]> = {
+  food_doc: ['治愈美食纪录片', '深夜食堂美食', '街头烟火美食'],
+  anime_chill: ['治愈番剧推荐', '治愈系动漫解说', '宫崎骏治愈动画'],
+  vlog_chill: ['一人食治愈vlog', '独居慢生活vlog', '手作治愈日常'],
+  comedy_chill: ['下饭家庭轻喜剧', '经典情景喜剧片段', '搞笑温馨日常'],
+  suspense_drama: ['高能悬疑反转短剧', '烧脑悬疑剧解说', '悬疑推理故事'],
+  knowledge_doc: ['高分科普纪录片', '趣味冷知识科普', '自然人文纪录片'],
+  talkshow_variety: ['脱口秀搞笑名场面', '下饭搞笑综艺合集', '喜剧吐槽段子'],
+};
+
 export const MOOD_WATCH_KEYWORDS: Record<string, string[]> = {
-  chill: ['治愈美食纪录片', '一人食治愈vlog', '慢生活日常vlog'],
-  brain: ['高分纪录片解说', '悬疑反转短剧', '冷知识科普'],
-  noisy: ['下饭搞笑综艺', '脱口秀吐槽合集', '搞笑探店吐槽'],
+  chill: ['治愈系日常vlog', '治愈美食纪录片'],
+  brain: ['高分纪录片解说', '烧脑悬疑解说'],
+  noisy: ['脱口秀搞笑名场面', '下饭搞笑综艺'],
 };
 
 export const FOOD_SEARCH_KEYWORD: Record<string, string> = {
@@ -17,4 +54,4 @@ export const FOOD_SEARCH_KEYWORD: Record<string, string> = {
   noodle: '面条美食吃播',
 };
 
-export const VIDEO_FALLBACK_KEYWORDS = ['下饭美食纪录片', '美食探店', '美食吃播'];
+export const VIDEO_FALLBACK_KEYWORDS = ['下饭综艺推荐', '治愈美食纪录片', '下饭视频'];

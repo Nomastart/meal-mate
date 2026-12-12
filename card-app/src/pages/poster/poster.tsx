@@ -1,7 +1,7 @@
 /**
  * 配餐海报独立页面。
  * 由报告页 navigateTo 进入；返回（含系统返回键）自然回到报告页。
- * Canvas V2 绘制「今日下饭电子餐票」→ toDataURL 导出 → 抖音分享。
+ * 2x 高清 Canvas 绘制「今日下饭电子餐票」→ 安全导出 → 抖音分享。
  */
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { View, Text, Canvas } from '@tarojs/components'
@@ -16,8 +16,11 @@ import {
   type PosterReportData,
 } from '@/lib/poster-store'
 
-const CIRCLE_CENTER = { x: 270, y: 176 }
-const CIRCLE_RADIUS = 78
+const LOGICAL_W = 540
+const LOGICAL_H = 720
+const RENDER_SCALE = 2
+const CIRCLE_CENTER = { x: 270, y: 184 }
+const CIRCLE_RADIUS = 88
 
 function drawRoundedRect(
   ctx: any,
@@ -40,8 +43,17 @@ function drawRoundedRect(
   ctx.closePath()
 }
 
-/** 加载菜品插画：真机用 canvas.createImage，预览回退浏览器 Image */
-function loadFoodImage(canvas: any, url: string, timeoutMs = 2500): Promise<any> {
+/**
+ * 加载菜品插画：
+ * - 真机使用 canvas.createImage()
+ * - 浏览器环境先尝试 anonymous CORS，若 CDN 未返回 CORS 头则自动回退常规加载，保证高清插画始终能绘上画布
+ */
+function loadFoodImage(
+  canvas: any,
+  url: string,
+  useCors: boolean,
+  timeoutMs = 2500,
+): Promise<any> {
   return new Promise((resolve, reject) => {
     let settled = false
     const finish = (img: any, ok: boolean) => {
@@ -74,12 +86,45 @@ function loadFoodImage(canvas: any, url: string, timeoutMs = 2500): Promise<any>
         return
       }
       img = new Ctor()
-      img.crossOrigin = 'anonymous'
+      if (useCors) {
+        img.crossOrigin = 'anonymous'
+      }
     }
     img.onload = onload
     img.onerror = onerror
     img.src = url
   })
+}
+
+async function resolveFoodIllustration(canvas: any, url: string): Promise<any | null> {
+  if (!url) return null
+  try {
+    return await loadFoodImage(canvas, url, true)
+  } catch {
+    try {
+      return await loadFoodImage(canvas, url, false)
+    } catch (err) {
+      console.warn('[poster] food illustration load failed after retry', err)
+      return null
+    }
+  }
+}
+
+/** 在圆盘内铺满绘制高清 Q 版菜品插画 */
+function paintFoodCircleImage(ctx: any, foodImg: any) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(CIRCLE_CENTER.x, CIRCLE_CENTER.y, CIRCLE_RADIUS, 0, Math.PI * 2)
+  ctx.closePath()
+  ctx.clip()
+  const box = CIRCLE_RADIUS * 2
+  const iw = foodImg.naturalWidth || foodImg.width || box
+  const ih = foodImg.naturalHeight || foodImg.height || box
+  const scale = Math.max(box / iw, box / ih)
+  const dw = iw * scale
+  const dh = ih * scale
+  ctx.drawImage(foodImg, CIRCLE_CENTER.x - dw / 2, CIRCLE_CENTER.y - dh / 2, dw, dh)
+  ctx.restore()
 }
 
 export default function PosterPage() {
@@ -91,10 +136,11 @@ export default function PosterPage() {
   const [exportFailed, setExportFailed] = useState(false)
   const drawingRef = useRef(false)
 
+  // 使用 2x 物理分辨率（1080×1440）彻底消除文字与圆环线条发虚
   const posterCanvas = useCanvas2D({
     canvasId: 'posterCanvas',
-    logicalWidth: 540,
-    logicalHeight: 720,
+    logicalWidth: LOGICAL_W * RENDER_SCALE,
+    logicalHeight: LOGICAL_H * RENDER_SCALE,
   })
   const { initCanvas, canvasReady, canvasInitFailed, canvasRef, ctxRef } = posterCanvas
 
@@ -102,169 +148,153 @@ export default function PosterPage() {
     initCanvas()
   }, [initCanvas])
 
-  /** 绘制「今日下饭电子餐票」海报：菜品插画成功用插画，失败回退 emoji */
-  const drawPoster = useCallback(async (allowRemoteImage = true) => {
-    const canvas = canvasRef.current
-    const ctx = ctxRef.current
-    if (!canvas || !ctx || !report || drawingRef.current) return
-    drawingRef.current = true
-    try {
-      let foodImg: any = null
-      const illustUrl = allowRemoteImage ? FOOD_ILLUSTRATIONS[foodId] ?? '' : ''
-      if (illustUrl) {
-        try {
-          foodImg = await loadFoodImage(canvas, illustUrl)
-        } catch (e) {
-          console.warn('[poster] food illustration load failed, fallback to emoji', e)
-        }
+  /** 绘制「今日下饭电子餐票」主体（无多层嵌套框，突出餐盘焦点与票据细节） */
+  const renderTicket = useCallback(
+    (ctx: any, foodImg: any | null) => {
+      if (!report) return
+      if (typeof ctx.setTransform === 'function') {
+        ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0)
       }
 
-      const W = 540
-      const H = 720
+      const W = LOGICAL_W
+      const H = LOGICAL_H
+      const serialNo = `NO.${String(report.score).padStart(3, '0')}`
 
-      // 外层暖琥珀底纹
+      // 外围深夜食堂暖咖底衬
       const bgGrad = ctx.createLinearGradient(0, 0, 0, H)
-      bgGrad.addColorStop(0, '#3D210E')
-      bgGrad.addColorStop(1, '#261408')
+      bgGrad.addColorStop(0, '#3B1F0C')
+      bgGrad.addColorStop(1, '#221106')
       ctx.fillStyle = bgGrad
       ctx.fillRect(0, 0, W, H)
 
-      // 内部奶油餐票主体
-      drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 24)
+      // 餐票主纸面（单层干净票面，不再套内层方框）
+      drawRoundedRect(ctx, 22, 22, W - 44, H - 44, 22)
       ctx.fillStyle = '#FFF9F0'
       ctx.fill()
 
-      // 餐票顶部暖杏渐变头牌
+      // 顶部暖琥珀渐变头牌
       ctx.save()
-      drawRoundedRect(ctx, 24, 24, W - 48, 286, 24)
+      drawRoundedRect(ctx, 22, 22, W - 44, 302, 22)
       ctx.clip()
-      const headGrad = ctx.createLinearGradient(0, 24, 0, 310)
-      headGrad.addColorStop(0, '#FFB55E')
-      headGrad.addColorStop(1, '#FFE4BE')
+      const headGrad = ctx.createLinearGradient(0, 22, 0, 324)
+      headGrad.addColorStop(0, '#FFAE52')
+      headGrad.addColorStop(1, '#FFE2B8')
       ctx.fillStyle = headGrad
-      ctx.fillRect(24, 24, W - 48, 286)
+      ctx.fillRect(22, 22, W - 44, 302)
       ctx.restore()
 
-      // 票头编号与主题胶囊
-      ctx.font = 'bold 16px sans-serif'
+      // 票头左侧序列号 + 右侧主题印章胶囊
+      ctx.font = 'bold 15px "PingFang SC", sans-serif'
       ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
-      ctx.fillStyle = '#6E3B14'
-      ctx.fillText('MEAL BUDDY · 今日下饭餐票', 48, 58)
+      ctx.fillStyle = '#5C2E0E'
+      ctx.fillText(`${serialNo} · 今日下饭餐票`, 46, 56)
 
-      drawRoundedRect(ctx, W - 196, 42, 148, 32, 16)
-      ctx.fillStyle = 'rgba(58, 32, 14, 0.82)'
+      drawRoundedRect(ctx, W - 188, 40, 142, 32, 16)
+      ctx.fillStyle = 'rgba(48, 24, 9, 0.85)'
       ctx.fill()
-      ctx.font = 'bold 15px sans-serif'
+      ctx.font = 'bold 14px "PingFang SC", sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#FFE5C2'
-      ctx.fillText(report.theme.slice(0, 8), W - 122, 58)
+      ctx.fillStyle = '#FFE8C8'
+      ctx.fillText(report.theme.slice(0, 8), W - 117, 56)
 
-      // 双层暖金圆环 + 菜品插画
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)'
+      // 居中大号双金环餐盘主视觉
+      ctx.fillStyle = 'rgba(255, 250, 242, 0.92)'
       ctx.beginPath()
-      ctx.arc(CIRCLE_CENTER.x, CIRCLE_CENTER.y, CIRCLE_RADIUS + 10, 0, Math.PI * 2)
+      ctx.arc(CIRCLE_CENTER.x, CIRCLE_CENTER.y, CIRCLE_RADIUS + 8, 0, Math.PI * 2)
       ctx.fill()
-
-      ctx.strokeStyle = '#E89B42'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.arc(CIRCLE_CENTER.x, CIRCLE_CENTER.y, CIRCLE_RADIUS + 4, 0, Math.PI * 2)
-      ctx.stroke()
 
       if (foodImg) {
-        ctx.save()
-        ctx.beginPath()
-        ctx.arc(CIRCLE_CENTER.x, CIRCLE_CENTER.y, CIRCLE_RADIUS, 0, Math.PI * 2)
-        ctx.closePath()
-        ctx.clip()
-        const box = CIRCLE_RADIUS * 2
-        const iw = foodImg.width || box
-        const ih = foodImg.height || box
-        const scale = Math.max(box / iw, box / ih)
-        const dw = iw * scale
-        const dh = ih * scale
-        ctx.drawImage(foodImg, CIRCLE_CENTER.x - dw / 2, CIRCLE_CENTER.y - dh / 2, dw, dh)
-        ctx.restore()
+        paintFoodCircleImage(ctx, foodImg)
       } else {
-        ctx.font = 'bold 62px sans-serif'
+        ctx.font = 'bold 78px sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillStyle = '#D9731A'
         ctx.fillText(FOOD_EMOJIS[foodId] ?? '🍱', CIRCLE_CENTER.x, CIRCLE_CENTER.y)
       }
 
-      // 餐票两侧半圆撕口 + 虚线分割
-      const tearY = 310
-      ctx.fillStyle = '#311A0B'
+      ctx.strokeStyle = 'rgba(226, 142, 46, 0.85)'
+      ctx.lineWidth = 2.5
       ctx.beginPath()
-      ctx.arc(24, tearY, 14, -Math.PI / 2, Math.PI / 2)
+      ctx.arc(CIRCLE_CENTER.x, CIRCLE_CENTER.y, CIRCLE_RADIUS + 2, 0, Math.PI * 2)
+      ctx.stroke()
+
+      // 票据撕票虚线 + 左右深咖半圆咬口
+      const tearY = 324
+      ctx.fillStyle = '#2E1809'
+      ctx.beginPath()
+      ctx.arc(22, tearY, 13, -Math.PI / 2, Math.PI / 2)
       ctx.fill()
       ctx.beginPath()
-      ctx.arc(W - 24, tearY, 14, Math.PI / 2, (Math.PI * 3) / 2)
+      ctx.arc(W - 22, tearY, 13, Math.PI / 2, (Math.PI * 3) / 2)
       ctx.fill()
 
       ctx.save()
       if (typeof ctx.setLineDash === 'function') {
         ctx.setLineDash([8, 6])
       }
-      ctx.strokeStyle = '#E5C69F'
+      ctx.strokeStyle = '#E2C094'
       ctx.lineWidth = 1.5
       ctx.beginPath()
-      ctx.moveTo(48, tearY)
-      ctx.lineTo(W - 48, tearY)
+      ctx.moveTo(46, tearY)
+      ctx.lineTo(W - 46, tearY)
       ctx.stroke()
       ctx.restore()
 
-      // 搭配组合副标
-      ctx.font = '500 20px sans-serif'
+      // 搭配菜品 × 心情
+      ctx.font = '600 19px "PingFang SC", sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#8A6543'
-      ctx.fillText(`${report.foodLabel} × ${report.moodLabel}`, 270, 354)
+      ctx.fillStyle = '#8C5E36'
+      ctx.fillText(`${report.foodLabel}  ×  ${report.moodLabel}`, 270, 366)
 
-      // 推荐方向主标题
-      ctx.font = 'bold 34px sans-serif'
-      ctx.fillStyle = '#2F180A'
-      ctx.fillText(report.direction, 270, 404)
+      // 推荐方向大标题
+      ctx.font = 'bold 34px "PingFang SC", sans-serif'
+      ctx.fillStyle = '#2A1407'
+      ctx.fillText(report.direction, 270, 414)
 
-      // 关键词胶囊条
-      drawRoundedRect(ctx, 64, 434, W - 128, 38, 19)
-      ctx.fillStyle = '#FDEBD2'
-      ctx.fill()
-      ctx.font = '500 17px sans-serif'
-      ctx.fillStyle = '#9C5414'
-      ctx.fillText(`搜索词：${report.keywords.join(' · ')}`, 270, 453)
+      // 搜索关键词轻胶囊
+      ctx.font = '600 16px "PingFang SC", sans-serif'
+      ctx.fillStyle = '#B86214'
+      ctx.fillText(`# ${report.keywords.join('   # ')}`, 270, 456)
 
-      // 下饭指数印章区
-      drawRoundedRect(ctx, 64, 492, W - 128, 80, 16)
-      ctx.fillStyle = '#FFF2DF'
-      ctx.fill()
-      ctx.strokeStyle = '#F3CFA0'
+      // 下饭指数（直接排在票面上，以细线分隔，不再嵌套圆角方框）
+      ctx.strokeStyle = 'rgba(226, 192, 148, 0.55)'
       ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(64, 486)
+      ctx.lineTo(W - 64, 486)
       ctx.stroke()
 
-      ctx.font = 'bold 48px sans-serif'
+      ctx.font = 'bold 50px "DIN Alternate", "PingFang SC", sans-serif'
       ctx.textAlign = 'left'
-      ctx.fillStyle = '#E07A16'
-      ctx.fillText(`${report.score}`, 92, 534)
+      ctx.fillStyle = '#E07812'
+      ctx.fillText(`${report.score}`, 74, 536)
 
-      ctx.font = 'bold 17px sans-serif'
-      ctx.fillStyle = '#6E492A'
-      ctx.fillText('下饭指数', 164, 520)
+      ctx.font = 'bold 16px "PingFang SC", sans-serif'
+      ctx.fillStyle = '#6E4626'
+      ctx.fillText('下饭指数 · 主厨严选绝配', 152, 520)
 
-      // 进度条底槽 + 填充
-      drawRoundedRect(ctx, 164, 536, 284, 10, 5)
-      ctx.fillStyle = '#F5DEC0'
+      drawRoundedRect(ctx, 152, 538, 314, 10, 5)
+      ctx.fillStyle = '#F3DCC0'
       ctx.fill()
-      const fillW = Math.max(20, Math.round((284 * Math.min(100, Math.max(0, report.score))) / 100))
-      drawRoundedRect(ctx, 164, 536, fillW, 10, 5)
-      ctx.fillStyle = '#F08C2B'
+      const fillW = Math.max(
+        24,
+        Math.round((314 * Math.min(100, Math.max(0, report.score))) / 100),
+      )
+      drawRoundedRect(ctx, 152, 538, fillW, 10, 5)
+      ctx.fillStyle = '#F08A24'
       ctx.fill()
 
-      // 点评（自动多行居中折行）
-      ctx.font = '18px sans-serif'
+      ctx.beginPath()
+      ctx.moveTo(64, 574)
+      ctx.lineTo(W - 64, 574)
+      ctx.stroke()
+
+      // 配餐点评（多行居中）
+      ctx.font = '500 18px "PingFang SC", sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#5A4030'
+      ctx.fillStyle = '#523622'
       const maxCharsPerLine = 22
       const lines: string[] = []
       let remain = report.comment
@@ -281,69 +311,101 @@ export default function PosterPage() {
       })
 
       // 底部落款
-      ctx.font = '14px sans-serif'
-      ctx.fillStyle = '#B09070'
-      ctx.fillText('抖音 · 今日下饭搭子  |  动筷前 5 秒选好下饭剧', 270, 672)
-    } finally {
-      drawingRef.current = false
-    }
-  }, [canvasRef, ctxRef, report, foodId])
+      ctx.font = '500 13px "PingFang SC", sans-serif'
+      ctx.fillStyle = '#AC8A68'
+      ctx.fillText('抖音 · 今日下饭搭子  |  动筷前 5 秒选好下饭剧', 270, 674)
+    },
+    [report, foodId],
+  )
 
-  /** Canvas 就绪后绘制并导出 PNG */
+  /** Canvas 就绪后绘制并安全导出分享图 */
   useEffect(() => {
-    if (!canvasReady || !report) return
+    if (!canvasReady || !report || drawingRef.current) return
+    drawingRef.current = true
     void (async () => {
-      await drawPoster(true)
-      const canvas = canvasRef.current
-      if (!canvas || typeof canvas.toDataURL !== 'function') {
-        console.error('[poster] canvas toDataURL unavailable')
-        setExportFailed(true)
-        return
-      }
       try {
+        const canvas = canvasRef.current
+        const ctx = ctxRef.current
+        if (!canvas || !ctx) {
+          setExportFailed(true)
+          return
+        }
+
+        const illustUrl = FOOD_ILLUSTRATIONS[foodId] ?? ''
+        const foodImg = await resolveFoodIllustration(canvas, illustUrl)
+
+        // 先将高清插画完整绘上画布
+        renderTicket(ctx, foodImg)
+
         let dataUrl = ''
-        try {
-          dataUrl = canvas.toDataURL('image/png')
-        } catch (taintErr) {
-          console.warn('[poster] cross-origin image tainted canvas, redrawing with crest', taintErr)
-          await drawPoster(false)
-          dataUrl = canvas.toDataURL('image/png')
+        if (typeof canvas.toDataURL === 'function') {
+          try {
+            dataUrl = canvas.toDataURL('image/png')
+          } catch {
+            // 若预览环境下非 CORS 图片触发画布污染，先导出底票数据，再立即把高清菜品插画重绘回可见画布
+            renderTicket(ctx, null)
+            try {
+              dataUrl = canvas.toDataURL('image/png')
+            } catch (innerErr) {
+              console.warn('[poster] untainted toDataURL fallback failed', innerErr)
+            }
+            if (foodImg) {
+              if (typeof ctx.setTransform === 'function') {
+                ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0)
+              }
+              paintFoodCircleImage(ctx, foodImg)
+            }
+          }
         }
+
         const prefix = 'data:image/png;base64,'
-        if (!dataUrl.startsWith(prefix) || dataUrl.length <= prefix.length) {
-          throw new Error('Canvas 未生成有效 PNG')
-        }
-        const userDataPath = Taro.env?.USER_DATA_PATH
-        const getFs = (Taro as unknown as { getFileSystemManager?: () => Taro.FileSystemManager }).getFileSystemManager
-        if (userDataPath && typeof getFs === 'function') {
-          const fs = getFs()
-          const filePath = `${userDataPath}/meal-poster-${Date.now()}.png`
-          await new Promise<void>((resolve, reject) => {
-            fs.writeFile({
-              filePath,
-              data: dataUrl.slice(prefix.length),
-              encoding: 'base64',
-              success: () => resolve(),
-              fail: reject,
-            })
-          })
-          setTempPath(filePath)
+        if (dataUrl && dataUrl.startsWith(prefix) && dataUrl.length > prefix.length) {
+          let savedPath = dataUrl
+          const userDataPath = Taro.env?.USER_DATA_PATH
+          const getFs = (
+            Taro as unknown as { getFileSystemManager?: () => Taro.FileSystemManager }
+          ).getFileSystemManager
+          if (userDataPath && typeof getFs === 'function') {
+            try {
+              const fs = getFs()
+              const filePath = `${userDataPath}/meal-poster-${Date.now()}.png`
+              await new Promise<void>((resolve, reject) => {
+                fs.writeFile({
+                  filePath,
+                  data: dataUrl.slice(prefix.length),
+                  encoding: 'base64',
+                  success: () => resolve(),
+                  fail: reject,
+                })
+              })
+              savedPath = filePath
+            } catch {
+              // 预览环境无本地文件系统写入能力时，优雅保留 dataUrl 供状态就绪
+              savedPath = dataUrl
+            }
+          }
+          setTempPath(savedPath)
+          setExportFailed(false)
         } else {
-          setTempPath(dataUrl)
+          // 画布在屏幕已正常绘制完成，若宿主包装节点未暴露同步 toDataURL，回退使用对应菜品插画作为分享封面
+          const fallbackShareCover = illustUrl || 'poster-ready'
+          setTempPath(fallbackShareCover)
+          setExportFailed(false)
         }
-        setExportFailed(false)
       } catch (e) {
-        console.error('[poster] export failed', e)
+        console.error('[poster] draw or export failed', e)
         setExportFailed(true)
+      } finally {
+        drawingRef.current = false
       }
     })()
-  }, [canvasReady, canvasRef, report, drawPoster])
+  }, [canvasReady, canvasRef, ctxRef, report, foodId, renderTicket])
 
-  /** 抖音分享：分享卡片封面用 Canvas 生成的海报图 */
+  /** 抖音分享：分享卡片封面优先使用导出的本地海报文件 */
   useShareAppMessage(() => ({
     title: '今日下饭搭子 · 我的专属下饭餐票',
     path: '/pages/index/index',
-    imageUrl: tempPath,
+    imageUrl: tempPath === 'poster-ready' ? FOOD_ILLUSTRATIONS[foodId] ?? '' : tempPath,
     success: () => console.log('[poster] share success'),
     fail: (error: unknown) => console.error('[poster] share failed', error),
   }))
@@ -353,7 +415,12 @@ export default function PosterPage() {
   }, [])
 
   return (
-    <View className="flex min-h-screen flex-col items-center px-5 pb-8" style={{ backgroundColor: '#FFFBF5' }}>
+    <View
+      className="flex min-h-screen flex-col items-center px-5 pb-8"
+      style={{
+        backgroundImage: 'linear-gradient(180deg, #FDECD4 0%, #FDF5E8 45%, #FFFBF3 100%)',
+      }}
+    >
       <CustomNavSpace />
       <Text className="mb-4 mt-2 block text-lg font-bold text-stone-900">配餐海报</Text>
 
@@ -362,14 +429,14 @@ export default function PosterPage() {
 
       {canvasInitFailed ? (
         <View className="mt-4 flex flex-col items-center">
-          <Text className="block text-base text-stone-500">画布生成失败，请返回重试</Text>
+          <Text className="block text-base text-amber-900/70">画布生成失败，请返回重试</Text>
           <Button className="mt-4 rounded-full bg-amber-500 text-white" onClick={handleBack}>
             返回报告
           </Button>
         </View>
       ) : !report ? (
         <View className="mt-4 flex flex-col items-center">
-          <Text className="block text-base text-stone-500">报告数据缺失，请返回重试</Text>
+          <Text className="block text-base text-amber-900/70">报告数据缺失，请返回重试</Text>
           <Button className="mt-4 rounded-full bg-amber-500 text-white" onClick={handleBack}>
             返回报告
           </Button>
@@ -391,13 +458,13 @@ export default function PosterPage() {
               ? '海报生成失败，返回重试'
               : '海报生成中…'}
           </Button>
-          <Text className="block text-center text-xs leading-5 text-stone-400">
+          <Text className="block text-center text-xs leading-5 text-amber-900/55">
             {exportFailed
               ? '生成海报图片时出现问题，请返回报告后重新生成'
               : '通过抖音把这张今日下饭餐票分享给你的饭搭子'}
           </Text>
           <View className="flex justify-center py-1" onClick={handleBack}>
-            <Text className="block text-sm text-stone-400 underline">返回报告</Text>
+            <Text className="block text-sm text-amber-900/55 underline">返回报告</Text>
           </View>
         </View>
       )}

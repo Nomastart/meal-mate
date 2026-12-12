@@ -156,6 +156,10 @@ export default function IndexPage() {
     ? `${selectedFoodTag.label} × ${selectedMoodTag.label}`
     : "";
 
+  const ticketSerialText = activeCombo
+    ? `NO.${String(activeCombo.score).padStart(3, "0")} 配餐签`
+    : "";
+
   /** 每次加载随机选一张美食背景图（刷新/重新进入会换） */
   const bgImageUrl = useMemo(() => {
     return MEAL_BG_IMAGES[Math.floor(Math.random() * MEAL_BG_IMAGES.length)];
@@ -192,7 +196,7 @@ export default function IndexPage() {
 
         {phase === "select" && selectView ? (
           <View className="meal-select">
-            {/* 顶部餐盘：内置 Q 版插画随菜品选择切换，纯预设素材无 UGC */}
+            {/* 顶部餐盘：暖琥珀暗角融合边缘 + 高对比袅袅蒸汽 */}
             <View className="meal-plate">
               {selectedFoodIllust ? (
                 <Image
@@ -201,6 +205,8 @@ export default function IndexPage() {
                   mode="aspectFill"
                 />
               ) : null}
+              <View className="meal-plate-vignette" />
+              <View className="meal-plate-top-shade" />
               <View className="meal-plate-shade" />
               {selectedFoodTag ? (
                 <View className="meal-steam">
@@ -285,12 +291,15 @@ export default function IndexPage() {
                 <View className="meal-theme-dot" />
                 <Text className="meal-theme">{activeCombo.theme}</Text>
               </View>
-              <View
-                className="meal-back"
-                onClick={handleBackToSelect}
-                ariaLabel="返回重新选择菜品和心情"
-              >
-                <Text className="meal-back-text">重新选</Text>
+              <View className="meal-top-right">
+                <Text className="meal-ticket-serial">{ticketSerialText}</Text>
+                <View
+                  className="meal-back"
+                  onClick={handleBackToSelect}
+                  ariaLabel="返回重新选择菜品和心情"
+                >
+                  <Text className="meal-back-text">重新选</Text>
+                </View>
               </View>
             </View>
 
@@ -332,7 +341,14 @@ export default function IndexPage() {
 
             <Text className="meal-comment">{activeCombo.comment}</Text>
 
-            <View className="meal-ticket-divider" />
+            {/* 电子餐票撕票虚线 + 两侧半圆咬口 */}
+            <View className="meal-ticket-perf">
+              <View className="meal-notch-left" />
+              <View className="meal-perf-line" />
+              <Text className="meal-perf-stamp">★ 特调餐剧签 ★</Text>
+              <View className="meal-perf-line" />
+              <View className="meal-notch-right" />
+            </View>
 
             {activeVideos.length > 0 ? (
               <View className="meal-video-section">
