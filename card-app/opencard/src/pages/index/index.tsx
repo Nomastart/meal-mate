@@ -361,7 +361,9 @@ export default function IndexPage() {
                             </Text>
                           </View>
                         </View>
-                        <Text className="meal-video-name">{video.title}</Text>
+                        <Text className="meal-video-name">
+                          {(video.title || "").replace(/[\r\n]+/g, " ")}
+                        </Text>
                       </View>
                     );
                   })}

@@ -103,14 +103,14 @@ export default function PosterPage() {
   }, [initCanvas])
 
   /** 绘制「今日下饭电子餐票」海报：菜品插画成功用插画，失败回退 emoji */
-  const drawPoster = useCallback(async () => {
+  const drawPoster = useCallback(async (allowRemoteImage = true) => {
     const canvas = canvasRef.current
     const ctx = ctxRef.current
     if (!canvas || !ctx || !report || drawingRef.current) return
     drawingRef.current = true
     try {
       let foodImg: any = null
-      const illustUrl = FOOD_ILLUSTRATIONS[foodId] ?? ''
+      const illustUrl = allowRemoteImage ? FOOD_ILLUSTRATIONS[foodId] ?? '' : ''
       if (illustUrl) {
         try {
           foodImg = await loadFoodImage(canvas, illustUrl)
@@ -293,7 +293,7 @@ export default function PosterPage() {
   useEffect(() => {
     if (!canvasReady || !report) return
     void (async () => {
-      await drawPoster()
+      await drawPoster(true)
       const canvas = canvasRef.current
       if (!canvas || typeof canvas.toDataURL !== 'function') {
         console.error('[poster] canvas toDataURL unavailable')
@@ -301,23 +301,36 @@ export default function PosterPage() {
         return
       }
       try {
-        const dataUrl = canvas.toDataURL('image/png')
+        let dataUrl = ''
+        try {
+          dataUrl = canvas.toDataURL('image/png')
+        } catch (taintErr) {
+          console.warn('[poster] cross-origin image tainted canvas, redrawing with crest', taintErr)
+          await drawPoster(false)
+          dataUrl = canvas.toDataURL('image/png')
+        }
         const prefix = 'data:image/png;base64,'
         if (!dataUrl.startsWith(prefix) || dataUrl.length <= prefix.length) {
           throw new Error('Canvas 未生成有效 PNG')
         }
-        const fs = Taro.getFileSystemManager()
-        const filePath = `${Taro.env.USER_DATA_PATH}/meal-poster-${Date.now()}.png`
-        await new Promise<void>((resolve, reject) => {
-          fs.writeFile({
-            filePath,
-            data: dataUrl.slice(prefix.length),
-            encoding: 'base64',
-            success: () => resolve(),
-            fail: reject,
+        const userDataPath = Taro.env?.USER_DATA_PATH
+        const getFs = (Taro as unknown as { getFileSystemManager?: () => Taro.FileSystemManager }).getFileSystemManager
+        if (userDataPath && typeof getFs === 'function') {
+          const fs = getFs()
+          const filePath = `${userDataPath}/meal-poster-${Date.now()}.png`
+          await new Promise<void>((resolve, reject) => {
+            fs.writeFile({
+              filePath,
+              data: dataUrl.slice(prefix.length),
+              encoding: 'base64',
+              success: () => resolve(),
+              fail: reject,
+            })
           })
-        })
-        setTempPath(filePath)
+          setTempPath(filePath)
+        } else {
+          setTempPath(dataUrl)
+        }
         setExportFailed(false)
       } catch (e) {
         console.error('[poster] export failed', e)

@@ -362,15 +362,15 @@ export default function Index() {
             {/* 餐 × 剧 双拼焦点 */}
             <View className="mt-4 flex flex-row items-center">
               {currentFoodIllust ? (
-                <View className="mr-3.5 h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-amber-300/80 bg-amber-100">
-                  <Image src={currentFoodIllust} mode="aspectFill" className="block h-16 w-16" />
+                <View className="mr-3 h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-amber-300/80 bg-amber-100">
+                  <Image src={currentFoodIllust} mode="aspectFill" className="block h-14 w-14" />
                 </View>
               ) : null}
               <View className="min-w-0 flex-1">
-                <Text className="block text-xs text-stone-500">
+                <Text className="block truncate text-xs text-stone-500">
                   {`${report.foodLabel} × ${report.moodLabel}`}
                 </Text>
-                <Text className="mt-1 block text-xl font-bold leading-7 text-stone-900">
+                <Text className="mt-0.5 block text-lg font-bold leading-6 text-stone-900">
                   {report.direction}
                 </Text>
               </View>
@@ -452,8 +452,8 @@ export default function Index() {
                           <Text className="block text-xs text-amber-200">▶ 搜同款</Text>
                         </View>
                       </View>
-                      <Text className="mt-2 block px-0.5 text-left text-xs font-medium leading-4 text-stone-700 line-clamp-2">
-                        {video.title}
+                      <Text className="mt-2 block h-8 overflow-hidden px-0.5 text-left text-xs font-medium leading-4 text-stone-700 line-clamp-2">
+                        {(video.title || '').replace(/[\r\n]+/g, ' ')}
                       </Text>
                       {/* 复制点击层：透明铺满卡片，点击复制视频标题到剪切板 */}
                       <Button

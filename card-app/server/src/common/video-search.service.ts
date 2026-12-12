@@ -69,9 +69,13 @@ export class VideoSearchService {
         const rawCover = typeof item.cover === 'string' ? item.cover.trim() : '';
         const cover = rawCover.replace(/^http:\/\//i, 'https://');
         if (!itemId || !cover) continue;
+        const cleanTitle =
+          typeof item.title === 'string'
+            ? item.title.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim()
+            : '';
         videos.push({
           itemId,
-          title: typeof item.title === 'string' ? item.title : '',
+          title: cleanTitle,
           cover,
         });
       }
