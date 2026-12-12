@@ -5,12 +5,11 @@
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: 12px 12px 14px 12px;
+  padding: 11px 12px 12px 12px;
   position: relative;
   border: 1px solid var(--widget-border);
   border-radius: 12px;
   overflow: hidden;
-  /* 底板兜底背景：正常被全幅背景图+遮罩覆盖，背景图加载失败时仍有深色底板 */
   background: var(--widget-bg);
 }
 
@@ -24,18 +23,18 @@
   z-index: 0;
 }
 
-/* 背景遮罩：上浅下深渐变，既透出美食氛围又保证卡内文字可读 */
+/* 背景暖琥珀暗角：顶部适度透出美食暖光，中下部收敛保证高对比可读 */
 .widget-bg-overlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(
+  background-image: linear-gradient(
     180deg,
-    rgba(46, 28, 14, 0.78) 0%,
-    rgba(46, 28, 14, 0.9) 35%,
-    rgba(40, 24, 12, 0.94) 100%
+    rgba(38, 20, 8, 0.44) 0%,
+    rgba(42, 23, 10, 0.78) 40%,
+    rgba(34, 18, 8, 0.92) 100%
   );
   z-index: 1;
 }
@@ -58,9 +57,12 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding-top: 10px;
+  padding-top: 8px;
   position: relative;
   z-index: 2;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
 }
 
 .widget-footer .meal-submit {
@@ -70,25 +72,36 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 42px;
-  padding: 0 12px;
-  background: var(--cta-bg);
-  border-radius: 12px;
+  height: 40px;
+  padding: 0 14px;
+  background-color: var(--cta-bg);
+  background-image: linear-gradient(135deg, #ffd28e 0%, #ff9838 100%);
+  border: 1px solid rgba(255, 238, 212, 0.62);
+  border-radius: 11px;
+  box-shadow: 0 4px 14px rgba(255, 138, 32, 0.28);
   flex-grow: 0;
   flex-shrink: 0;
   flex-basis: auto;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.widget-footer .meal-submit:active {
+  transform: scale(0.98);
+  opacity: 0.9;
 }
 
 .widget-footer .meal-submit.is-disabled {
-  background: rgba(255, 205, 158, 0.16);
+  background-color: rgba(255, 208, 160, 0.12);
+  background-image: none;
   border: 1px solid var(--line-default);
+  box-shadow: none;
 }
 
 .meal-submit-text {
-  color: var(--cta-fg);
+  color: #341806;
   font-size: 15px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .widget-footer .meal-submit.is-disabled .meal-submit-text {
@@ -111,8 +124,8 @@
 
 .meal-state-message {
   color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 500;
   text-align: center;
   flex-shrink: 0;
@@ -126,7 +139,7 @@
   margin-top: 12px;
   padding: 8px 22px;
   border-radius: 999px;
-  background: var(--bg-primary);
+  background-color: var(--bg-primary);
   border: 1px solid var(--line-primary);
   flex-grow: 0;
   flex-shrink: 0;
@@ -137,46 +150,65 @@
   color: var(--text-primary);
   font-size: 13px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-/* ===== 顶部餐盘：内置 Q 版美食插画展示区（预设素材，无 UGC） ===== */
-/* 高度弹性：小档约 60px 基准；中档及以上吸收余高（上限 200px），插画随卡变高 */
+/* ===== 选择态 ===== */
+
+.meal-select {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  width: 100%;
+  min-height: 0;
+}
+
+/* 顶部餐盘：内置 Q 版美食插画弹性主视觉区 */
 .meal-plate {
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   flex-grow: 1;
-  flex-shrink: 0;
+  flex-shrink: 1;
   flex-basis: 56px;
   min-height: 56px;
-  max-height: 200px;
-  margin-bottom: 6px;
-  border-radius: 14px;
+  max-height: 188px;
+  margin-bottom: 7px;
+  border-radius: 13px;
   overflow: hidden;
-  background-color: var(--bg-subtle);
-  background-image: radial-gradient(
-    circle at 50% 55%,
-    rgba(255, 214, 165, 0.4) 0%,
-    rgba(255, 214, 165, 0) 72%
-  );
-  border: 1px solid var(--line-primary);
+  background-color: rgba(255, 224, 184, 0.14);
+  border: 1px solid rgba(255, 206, 148, 0.56);
+  box-shadow: 0 4px 14px rgba(18, 8, 2, 0.28);
 }
 
 .meal-plate-img {
   width: 100%;
   height: 100%;
-  align-self: center;
 }
 
-/* 热气：三缕白色小圆自下而上循环飘散（transform/opacity 动画，Lynx 兼容） */
+.meal-plate-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  background-image: linear-gradient(
+    180deg,
+    rgba(28, 14, 5, 0) 0%,
+    rgba(28, 14, 5, 0.62) 100%
+  );
+}
+
+/* 热气：三缕白色小圆自下而上循环飘散（仅 transform/opacity） */
 .meal-steam {
   position: absolute;
-  top: 10%;
+  top: 8%;
   left: 50%;
   width: 48px;
-  height: 44px;
+  height: 42px;
   margin-left: -24px;
 }
 
@@ -186,8 +218,8 @@
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.6);
+  background-color: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.58);
   animation: steamRise 2.2s ease-in-out infinite;
 }
 
@@ -212,52 +244,74 @@
     opacity: 0;
   }
   30% {
-    opacity: 0.85;
+    opacity: 0.88;
   }
   100% {
-    transform: translateY(-28px) scale(1.5);
+    transform: translateY(-26px) scale(1.45);
     opacity: 0;
   }
 }
 
-/* 餐盘左下角菜品名徽标：选中菜品后显示对应名称 */
-.meal-plate-label {
+.meal-plate-bar {
   position: absolute;
   left: 8px;
-  bottom: 8px;
+  right: 8px;
+  bottom: 7px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.meal-plate-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(37, 22, 11, 0.78);
-  border: 1px solid rgba(255, 226, 198, 0.28);
+  background-color: rgba(34, 18, 8, 0.82);
+  border: 1px solid rgba(255, 222, 184, 0.34);
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
+.meal-plate-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 214, 168, 0.55);
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
+.meal-plate-dot.is-active {
+  background-color: #ffb85c;
+  box-shadow: 0 0 6px rgba(255, 184, 92, 0.9);
 }
 
 .meal-plate-label-text {
-  color: #ffe2c6;
+  color: #ffebd4;
   font-size: 11px;
   line-height: 15px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-/* ===== 选择态 ===== */
-
-.meal-select {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: 0;
-  width: 100%;
-  min-height: 0;
-}
-
-.meal-guide {
-  width: 100%;
-  margin-bottom: 8px;
-  color: var(--text-tertiary);
-  font-size: 11px;
-  line-height: 15px;
+.meal-plate-flavor {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: rgba(255, 184, 92, 0.88);
+  color: #361906;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-grow: 0;
   flex-shrink: 0;
+  flex-basis: auto;
 }
 
 .meal-group-title {
@@ -270,13 +324,14 @@
   flex-shrink: 0;
 }
 
+/* 5 菜品上 3 下 2 等宽对称网格，消除右下角空缺 */
 .meal-food-grid {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
   width: 100%;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
   flex-shrink: 0;
 }
 
@@ -286,19 +341,35 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: calc((100% - 8px) / 3);
-  padding: 5px 2px;
+  width: calc((100% - 10px) / 3);
+  padding: 5px 4px;
   border-radius: 10px;
-  background: var(--item-bg);
-  border: 1px solid var(--item-border);
+  background-color: rgba(255, 224, 186, 0.11);
+  border: 1px solid rgba(255, 214, 168, 0.2);
   flex-grow: 0;
-  flex-shrink: 1;
+  flex-shrink: 0;
   flex-basis: auto;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.meal-tag.meal-tag-wide {
+  width: calc((100% - 5px) / 2);
+}
+
+.meal-tag:active {
+  transform: scale(0.97);
+  opacity: 0.9;
 }
 
 .meal-tag.is-selected {
-  background: var(--item-selected-bg);
-  border: 1px solid var(--item-selected-border);
+  background-color: rgba(255, 178, 92, 0.34);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 198, 122, 0.42) 0%,
+    rgba(232, 132, 38, 0.3) 100%
+  );
+  border: 1px solid rgba(255, 206, 138, 0.94);
+  box-shadow: 0 2px 10px rgba(255, 152, 52, 0.2);
 }
 
 .meal-tag-label {
@@ -310,11 +381,11 @@
 }
 
 .meal-tag.is-selected .meal-tag-label {
-  color: var(--item-selected-text);
+  color: #fff8ee;
 }
 
 .meal-tag-desc {
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--text-quaternary);
   font-size: 10px;
   line-height: 13px;
@@ -322,66 +393,13 @@
 }
 
 .meal-tag.is-selected .meal-tag-desc {
-  color: var(--item-selected-text);
+  color: rgba(255, 238, 212, 0.9);
 }
 
 .meal-mood-row {
   display: flex;
   flex-direction: row;
-  gap: 4px;
-  width: 100%;
-  flex-shrink: 0;
-}
-
-.meal-tag {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: calc((100% - 8px) / 3);
-  padding: 5px 2px;
-  border-radius: 10px;
-  background: var(--item-bg);
-  border: 1px solid var(--item-border);
-  flex-grow: 0;
-  flex-shrink: 1;
-  flex-basis: auto;
-}
-
-.meal-tag.is-selected {
-  background: var(--item-selected-bg);
-  border: 1px solid var(--item-selected-border);
-}
-
-.meal-tag-label {
-  color: var(--text-primary);
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.meal-tag.is-selected .meal-tag-label {
-  color: var(--item-selected-text);
-}
-
-.meal-tag-desc {
-  margin-top: 2px;
-  color: var(--text-quaternary);
-  font-size: 10px;
-  line-height: 13px;
-  white-space: nowrap;
-}
-
-.meal-tag.is-selected .meal-tag-desc {
-  color: var(--item-selected-text);
-}
-
-.meal-mood-row {
-  display: flex;
-  flex-direction: row;
-  gap: 4px;
+  gap: 5px;
   width: 100%;
   flex-shrink: 0;
 }
@@ -392,19 +410,31 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 7px 2px;
+  padding: 7px 4px;
   border-radius: 10px;
-  background: var(--item-bg);
-  border: 1px solid var(--item-border);
+  background-color: rgba(255, 224, 186, 0.11);
+  border: 1px solid rgba(255, 214, 168, 0.2);
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: 0;
   min-width: 0;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.meal-mood:active {
+  transform: scale(0.97);
+  opacity: 0.9;
 }
 
 .meal-mood.is-selected {
-  background: var(--item-selected-bg);
-  border: 1px solid var(--item-selected-border);
+  background-color: rgba(255, 178, 92, 0.34);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 198, 122, 0.42) 0%,
+    rgba(232, 132, 38, 0.3) 100%
+  );
+  border: 1px solid rgba(255, 206, 138, 0.94);
+  box-shadow: 0 2px 10px rgba(255, 152, 52, 0.2);
 }
 
 .meal-mood-text {
@@ -416,10 +446,10 @@
 }
 
 .meal-mood.is-selected .meal-mood-text {
-  color: var(--item-selected-text);
+  color: #fff8ee;
 }
 
-/* ===== 结果态 ===== */
+/* ===== 结果态：深夜食堂电子配餐签 ===== */
 
 .meal-result {
   display: flex;
@@ -435,22 +465,42 @@
   display: flex;
   flex-direction: row;
   align-items: center;
+  justify-content: space-between;
   width: 100%;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   flex-shrink: 0;
 }
 
-.meal-theme {
-  padding: 5px 10px;
+.meal-theme-pill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: var(--result-bg);
-  border: 1px solid var(--result-border);
-  color: var(--text-primary);
+  background-color: rgba(255, 184, 96, 0.22);
+  border: 1px solid rgba(255, 198, 126, 0.52);
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
+.meal-theme-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #ffc26b;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
+.meal-theme {
+  color: #fff2dc;
   font-size: 11px;
   line-height: 15px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .meal-back {
@@ -458,11 +508,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-left: auto;
-  padding: 5px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--line-default);
+  background-color: rgba(255, 222, 186, 0.1);
+  border: 1px solid rgba(255, 214, 168, 0.24);
   flex-grow: 0;
   flex-shrink: 0;
   flex-basis: auto;
@@ -475,23 +524,111 @@
   white-space: nowrap;
 }
 
+/* 餐 × 剧 双拼主视觉行 */
+.meal-ticket-hero {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 7px;
+  flex-shrink: 0;
+}
+
+.meal-hero-dish {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 206, 142, 0.72);
+  background-color: rgba(255, 214, 165, 0.16);
+  box-shadow: 0 4px 10px rgba(16, 7, 2, 0.32);
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: 52px;
+}
+
+.meal-hero-dish-img {
+  width: 52px;
+  height: 52px;
+}
+
+.meal-hero-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-width: 0;
+}
+
 .meal-meta {
   width: 100%;
-  margin-bottom: 10px;
-  color: var(--text-quaternary);
-  font-size: 10px;
-  line-height: 14px;
-  flex-shrink: 0;
+  margin-bottom: 2px;
+  color: rgba(255, 224, 188, 0.74);
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .meal-direction {
   width: 100%;
-  margin-bottom: 8px;
-  color: var(--text-primary);
-  font-size: 17px;
+  color: #fff8ec;
+  font-family: "DouYin Sans", "PingFang SC", sans-serif;
+  font-size: 18px;
   line-height: 24px;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meal-hero-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  flex-grow: 0;
   flex-shrink: 0;
+  flex-basis: auto;
+}
+
+.meal-score-value {
+  color: #ffc874;
+  font-family: "DIN Alternate", "PingFang SC", sans-serif;
+  font-size: 28px;
+  line-height: 30px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meal-score-label {
+  margin-top: 1px;
+  color: rgba(255, 224, 188, 0.72);
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.meal-score-bar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 6px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background-color: rgba(255, 218, 176, 0.14);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.meal-score-fill {
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--cta-bg);
+  background-image: linear-gradient(90deg, #ff9e3d 0%, #ffd992 100%);
 }
 
 .meal-keywords {
@@ -500,88 +637,61 @@
   flex-wrap: wrap;
   gap: 6px;
   width: 100%;
-  margin-bottom: 12px;
+  margin-bottom: 7px;
   flex-shrink: 0;
 }
 
-.meal-keyword {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--bg-primary);
-  color: var(--text-secondary);
-  font-size: 11px;
-  line-height: 15px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.meal-score {
+.meal-keyword-chip {
   display: flex;
   flex-direction: row;
   align-items: center;
-  width: 100%;
-  margin-bottom: 10px;
-  flex-shrink: 0;
-}
-
-.meal-score-value {
-  width: 52px;
-  height: 52px;
-  margin-right: 10px;
-  line-height: 52px;
-  text-align: center;
-  color: var(--status-warning);
-  font-size: 21px;
-  font-weight: 700;
-  border-radius: 12px;
-  background: var(--result-bg);
-  border: 1px solid var(--result-border);
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: rgba(255, 198, 136, 0.16);
+  border: 1px solid rgba(255, 210, 158, 0.22);
   flex-grow: 0;
   flex-shrink: 0;
   flex-basis: auto;
 }
 
-.meal-score-meta {
+.meal-keyword {
+  color: #ffebd2;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.meal-comment {
+  width: 100%;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: normal;
+  flex-shrink: 0;
+}
+
+.meal-ticket-divider {
+  width: 100%;
+  height: 1px;
+  margin-bottom: 8px;
+  background-color: rgba(255, 210, 158, 0.18);
+  flex-shrink: 0;
+}
+
+/* ===== 结果态：真实下饭视频推荐 ===== */
+
+.meal-video-section {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: 0;
-  min-width: 0;
-}
-
-.meal-score-label {
-  color: var(--text-tertiary);
-  font-size: 11px;
-  line-height: 15px;
-  margin-bottom: 6px;
-}
-
-.meal-score-bar {
-  box-sizing: border-box;
   width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--bg-subtle);
-  flex-shrink: 0;
+  min-height: 0;
 }
-
-.meal-score-fill {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--cta-bg);
-}
-
-.meal-comment {
-  width: 100%;
-  margin-bottom: 10px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 18px;
-  flex-shrink: 0;
-}
-
-/* ===== 结果态：真实视频推荐 ===== */
 
 .meal-video-title {
   width: 100%;
@@ -589,7 +699,7 @@
   color: var(--text-tertiary);
   font-size: 11px;
   line-height: 15px;
-  font-weight: 500;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
@@ -602,7 +712,6 @@
   flex-shrink: 1;
   flex-basis: 0;
   min-height: 0;
-  overflow: hidden;
 }
 
 .meal-video-card {
@@ -613,34 +722,65 @@
   flex-shrink: 1;
   flex-basis: 0;
   min-width: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-  overflow: hidden;
 }
 
 .meal-video-cover {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
-  height: 74px;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 54px;
+  min-height: 54px;
+  max-height: 92px;
   border-radius: 10px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--line-default);
+  background-color: rgba(255, 210, 158, 0.14);
+  border: 1px solid rgba(255, 214, 168, 0.26);
   overflow: hidden;
-  flex-shrink: 0;
 }
 
 .meal-video-cover-img {
   width: 100%;
-  height: 74px;
+  height: 100%;
+}
+
+.meal-video-cover-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  background-image: linear-gradient(
+    180deg,
+    rgba(24, 12, 4, 0) 0%,
+    rgba(24, 12, 4, 0.68) 100%
+  );
+}
+
+.meal-video-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background-color: rgba(34, 18, 8, 0.78);
+  border: 1px solid rgba(255, 214, 164, 0.3);
+}
+
+.meal-video-badge-text {
+  color: #ffd99c;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .meal-video-name {
-  margin-top: 5px;
+  margin-top: 4px;
   width: 100%;
   color: var(--text-secondary);
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 11px;
+  line-height: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -656,7 +796,7 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--bg-primary);
+  background-color: rgba(255, 196, 132, 0.12);
   border: 1px dashed var(--line-default);
   flex-shrink: 0;
 }
@@ -664,5 +804,6 @@
 .meal-video-empty-text {
   color: var(--text-tertiary);
   font-size: 11px;
-  line-height: 15px;
+  line-height: 16px;
+  white-space: normal;
 }

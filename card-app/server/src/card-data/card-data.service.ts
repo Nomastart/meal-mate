@@ -2,7 +2,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import type { CardData, ComboResult, VideoItem } from './card-data.types';
 import { FOOD_TAGS, MOOD_TAGS, COMBOS } from './meal-matrix';
 import { VideoSearchService } from '../common/video-search.service';
-import { FOOD_SEARCH_KEYWORD, VIDEO_FALLBACK_KEYWORDS } from '../meal/mood-search-keyword';
+import { MOOD_WATCH_KEYWORDS, VIDEO_FALLBACK_KEYWORDS } from '../meal/mood-search-keyword';
 
 @Injectable()
 export class CardDataService {
@@ -29,8 +29,8 @@ export class CardDataService {
 
   /**
    * 组装 CardData payload。
-   * 按每种菜品搜索真实美食/吃播视频（5 路并行 + 级联兜底 + 超时预算），
-   * 搜索失败降级为空列表，不阻塞卡片渲染。结果按 foodId 附挂到组合上。
+   * 按 3 种观影心情并行检索贴合「边吃边看什么」的真实下饭视频（3 路并行 + 级联兜底 + 超时预算），
+   * 搜索失败降级为空列表，不阻塞卡片渲染。结果按 moodId 附挂到对应组合上。
    */
   async buildCardData(
     _openId?: string,
@@ -38,27 +38,35 @@ export class CardDataService {
     deviceId?: string,
   ): Promise<CardData> {
     const searches = await Promise.all(
-      FOOD_TAGS.map(async (food) => {
-        const primary = FOOD_SEARCH_KEYWORD[food.id] ?? '';
-        const keywords = primary ? [primary, ...VIDEO_FALLBACK_KEYWORDS] : VIDEO_FALLBACK_KEYWORDS;
+      MOOD_TAGS.map(async (mood) => {
+        const primaryList = MOOD_WATCH_KEYWORDS[mood.id] ?? [];
+        const keywords = [...primaryList, ...VIDEO_FALLBACK_KEYWORDS];
         const result = await this.withTimeout(
           this.videoSearch.searchWithFallback(keywords, 3, deviceId, delegateToken),
           CardDataService.VIDEO_BUDGET_MS,
           { videos: [] as VideoItem[] },
         );
-        return { foodId: food.id, videos: result.videos ?? [] };
+        return { moodId: mood.id, videos: (result.videos ?? []).slice(0, 2) };
       }),
     );
 
-    const videosByFood: Record<string, VideoItem[]> = {};
+    const videosByMood: Record<string, VideoItem[]> = {};
+    let anyFallbackVideos: VideoItem[] = [];
     for (const item of searches) {
-      videosByFood[item.foodId] = item.videos;
+      videosByMood[item.moodId] = item.videos;
+      if (anyFallbackVideos.length === 0 && item.videos.length > 0) {
+        anyFallbackVideos = item.videos;
+      }
     }
 
     const combos: Record<string, ComboResult> = {};
     for (const [key, combo] of Object.entries(COMBOS)) {
-      const foodId = key.split('-')[0] ?? '';
-      combos[key] = { ...combo, videos: videosByFood[foodId] ?? [] };
+      const moodId = key.split('-')[1] ?? '';
+      const matched = videosByMood[moodId];
+      combos[key] = {
+        ...combo,
+        videos: matched && matched.length > 0 ? matched : anyFallbackVideos,
+      };
     }
 
     return {

@@ -66,7 +66,8 @@ export class VideoSearchService {
       for (const item of list) {
         if (videos.length >= count) break;
         const itemId = this.resolveItemId(item);
-        const cover = typeof item.cover === 'string' ? item.cover : '';
+        const rawCover = typeof item.cover === 'string' ? item.cover.trim() : '';
+        const cover = rawCover.replace(/^http:\/\//i, 'https://');
         if (!itemId || !cover) continue;
         videos.push({
           itemId,
@@ -115,7 +116,10 @@ export class VideoSearchService {
     deviceId?: string,
     delegateToken?: string,
   ): Promise<SearchVideoResult> {
-    for (const kw of keywords) {
+    const uniqueKeywords = Array.from(
+      new Set(keywords.map((kw) => (kw ?? '').trim()).filter(Boolean)),
+    );
+    for (const kw of uniqueKeywords) {
       const result = await this.search(kw, count, deviceId, delegateToken);
       if (result.videos.length > 0) return result;
     }

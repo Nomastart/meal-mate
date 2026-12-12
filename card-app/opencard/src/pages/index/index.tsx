@@ -30,6 +30,7 @@ export default function IndexPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [selectedFood, setSelectedFood] = useState<string | null>(null);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     return () => {
@@ -93,6 +94,14 @@ export default function IndexPage() {
     return selectView?.moods.find((tag) => tag.id === selectedMood);
   }, [selectView, selectedMood]);
 
+  const selectedFoodIllust = useMemo(() => {
+    if (!selectView) {
+      return "";
+    }
+    const targetId = selectedFoodTag?.id ?? selectView.foodTags[0]?.id ?? "";
+    return targetId ? selectView.illustrations?.[targetId] ?? "" : "";
+  }, [selectView, selectedFoodTag]);
+
   const activeCombo: ComboResult | null = useMemo(() => {
     if (!resultView || !selectedFood || !selectedMood) {
       return null;
@@ -129,7 +138,13 @@ export default function IndexPage() {
     setPhase("select");
   }, []);
 
-  const activeVideos = activeCombo?.videos ?? [];
+  const handleCoverError = useCallback((itemId: string) => {
+    setFailedCovers((prev) => (prev[itemId] ? prev : { ...prev, [itemId]: true }));
+  }, []);
+
+  const activeVideos = useMemo(() => {
+    return (activeCombo?.videos ?? []).slice(0, 2);
+  }, [activeCombo]);
 
   const handleRetry = useCallback(() => {
     bootstrappedRef.current = false;
@@ -138,13 +153,15 @@ export default function IndexPage() {
   }, [bootstrapCardData]);
 
   const comboMetaText = selectedFoodTag && selectedMoodTag
-    ? `今日搭配：${selectedFoodTag.label} × ${selectedMoodTag.label}`
+    ? `${selectedFoodTag.label} × ${selectedMoodTag.label}`
     : "";
 
   /** 每次加载随机选一张美食背景图（刷新/重新进入会换） */
   const bgImageUrl = useMemo(() => {
     return MEAL_BG_IMAGES[Math.floor(Math.random() * MEAL_BG_IMAGES.length)];
   }, []);
+
+  const foodTotal = selectView?.foodTags.length ?? 0;
 
   return (
     <View className="widget-root">
@@ -163,7 +180,11 @@ export default function IndexPage() {
         {phase === "error" ? (
           <View className="meal-state">
             <Text className="meal-state-message">后厨暂时断电了，点我重试</Text>
-            <View className="meal-retry" onClick={handleRetry} ariaLabel="重新加载今日下饭搭子">
+            <View
+              className="meal-retry"
+              onClick={handleRetry}
+              ariaLabel="重新加载今日下饭搭子"
+            >
               <Text className="meal-retry-text">重新加载</Text>
             </View>
           </View>
@@ -171,53 +192,70 @@ export default function IndexPage() {
 
         {phase === "select" && selectView ? (
           <View className="meal-select">
-            {/* 顶部餐盘：内置 Q 版插画随菜品选择切换，纯预设素材无 UGC。默认展示第一道菜，选中后切换并冒热气 */}
+            {/* 顶部餐盘：内置 Q 版插画随菜品选择切换，纯预设素材无 UGC */}
             <View className="meal-plate">
-              {(() => {
-                const activeFood = selectedFoodTag ?? selectView.foodTags[0];
-                const illustUrl = activeFood
-                  ? selectView.illustrations?.[activeFood.id] ?? ""
-                  : "";
-                const isSelected = Boolean(selectedFoodTag);
-                return (
-                  <>
-                    {illustUrl ? (
-                      <Image
-                        className="meal-plate-img"
-                        src={illustUrl}
-                        mode="aspectFill"
-                      />
-                    ) : null}
-                    {isSelected ? (
-                      <View className="meal-steam">
-                        <View className="meal-steam-puff puff-1" />
-                        <View className="meal-steam-puff puff-2" />
-                        <View className="meal-steam-puff puff-3" />
-                      </View>
-                    ) : null}
-                    <View className="meal-plate-label">
-                      <Text className="meal-plate-label-text">
-                        {isSelected ? activeFood.label : "今日餐盘 · 点选下方换菜"}
-                      </Text>
-                    </View>
-                  </>
-                );
-              })()}
+              {selectedFoodIllust ? (
+                <Image
+                  className="meal-plate-img"
+                  src={selectedFoodIllust}
+                  mode="aspectFill"
+                />
+              ) : null}
+              <View className="meal-plate-shade" />
+              {selectedFoodTag ? (
+                <View className="meal-steam">
+                  <View className="meal-steam-puff puff-1" />
+                  <View className="meal-steam-puff puff-2" />
+                  <View className="meal-steam-puff puff-3" />
+                </View>
+              ) : null}
+              <View className="meal-plate-bar">
+                <View className="meal-plate-label">
+                  <View
+                    className={
+                      selectedFoodTag
+                        ? "meal-plate-dot is-active"
+                        : "meal-plate-dot"
+                    }
+                  />
+                  <Text className="meal-plate-label-text">
+                    {selectedFoodTag
+                      ? `已上菜 · ${selectedFoodTag.label}`
+                      : "今日餐盘 · 点选下方换菜"}
+                  </Text>
+                </View>
+                {selectedFoodTag ? (
+                  <Text className="meal-plate-flavor">
+                    {selectedFoodTag.desc}
+                  </Text>
+                ) : null}
+              </View>
             </View>
 
             <Text className="meal-group-title">今天吃的是什么？</Text>
             <View className="meal-food-grid">
-              {selectView.foodTags.map((tag) => (
-                <View
-                  key={tag.id}
-                  className={selectedFood === tag.id ? "meal-tag is-selected" : "meal-tag"}
-                  onClick={() => setSelectedFood(tag.id)}
-                  ariaLabel={`选择菜品${tag.label}`}
-                >
-                  <Text className="meal-tag-label">{tag.label}</Text>
-                  <Text className="meal-tag-desc">{tag.desc}</Text>
-                </View>
-              ))}
+              {selectView.foodTags.map((tag, index) => {
+                const isWide = foodTotal === 5 && index >= 3;
+                const isSelected = selectedFood === tag.id;
+                const tagClass = [
+                  "meal-tag",
+                  isWide ? "meal-tag-wide" : "",
+                  isSelected ? "is-selected" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <View
+                    key={tag.id}
+                    className={tagClass}
+                    onClick={() => setSelectedFood(tag.id)}
+                    ariaLabel={`选择菜品${tag.label}`}
+                  >
+                    <Text className="meal-tag-label">{tag.label}</Text>
+                    <Text className="meal-tag-desc">{tag.desc}</Text>
+                  </View>
+                );
+              })}
             </View>
 
             <Text className="meal-group-title">这顿饭想看什么感觉？</Text>
@@ -225,7 +263,11 @@ export default function IndexPage() {
               {selectView.moods.map((mood) => (
                 <View
                   key={mood.id}
-                  className={selectedMood === mood.id ? "meal-mood is-selected" : "meal-mood"}
+                  className={
+                    selectedMood === mood.id
+                      ? "meal-mood is-selected"
+                      : "meal-mood"
+                  }
                   onClick={() => setSelectedMood(mood.id)}
                   ariaLabel={`选择心情${mood.label}`}
                 >
@@ -239,56 +281,96 @@ export default function IndexPage() {
         {phase === "result" && activeCombo ? (
           <View className="meal-result">
             <View className="meal-result-top">
-              <Text className="meal-theme">{activeCombo.theme}</Text>
-              <View className="meal-back" onClick={handleBackToSelect} ariaLabel="返回重新选择菜品和心情">
+              <View className="meal-theme-pill">
+                <View className="meal-theme-dot" />
+                <Text className="meal-theme">{activeCombo.theme}</Text>
+              </View>
+              <View
+                className="meal-back"
+                onClick={handleBackToSelect}
+                ariaLabel="返回重新选择菜品和心情"
+              >
                 <Text className="meal-back-text">重新选</Text>
               </View>
             </View>
-            <Text className="meal-meta">{comboMetaText}</Text>
-            <Text className="meal-direction">{activeCombo.direction}</Text>
-            <View className="meal-keywords">
-              {activeCombo.keywords.map((keyword) => (
-                <Text key={keyword} className="meal-keyword">{keyword}</Text>
-              ))}
-            </View>
-            <View className="meal-score">
-              <Text className="meal-score-value">{`${activeCombo.score}`}</Text>
-              <View className="meal-score-meta">
-                <Text className="meal-score-label">下饭指数</Text>
-                <View className="meal-score-bar">
-                  <View
-                    className="meal-score-fill"
-                    style={{ width: `${activeCombo.score}%` }}
+
+            {/* 餐 × 剧 双拼配餐签焦点区 */}
+            <View className="meal-ticket-hero">
+              <View className="meal-hero-dish">
+                {selectedFoodIllust ? (
+                  <Image
+                    className="meal-hero-dish-img"
+                    src={selectedFoodIllust}
+                    mode="aspectFill"
                   />
-                </View>
+                ) : null}
+              </View>
+              <View className="meal-hero-info">
+                <Text className="meal-meta">{comboMetaText}</Text>
+                <Text className="meal-direction">{activeCombo.direction}</Text>
+              </View>
+              <View className="meal-hero-score">
+                <Text className="meal-score-value">{`${activeCombo.score}`}</Text>
+                <Text className="meal-score-label">下饭指数</Text>
               </View>
             </View>
-            <Text className="meal-comment">{activeCombo.comment}</Text>
-            {activeVideos.length > 0 ? (
-              <>
-                <Text className="meal-video-title">边吃边看 · 完整报告内复制链接</Text>
-                <View className="meal-video-list">
-                  {activeVideos.map((video) => (
-                    <View
-                      key={video.itemId}
-                      className="meal-video-card"
-                    >
-                      <View className="meal-video-cover">
-                        <Image
-                          className="meal-video-cover-img"
-                          src={video.cover}
-                          mode="aspectFill"
-                        />
-                      </View>
-                      <Text className="meal-video-name">{video.title}</Text>
-                    </View>
-                  ))}
+
+            <View className="meal-score-bar">
+              <View
+                className="meal-score-fill"
+                style={{ width: `${activeCombo.score}%` }}
+              />
+            </View>
+
+            <View className="meal-keywords">
+              {activeCombo.keywords.map((keyword) => (
+                <View key={keyword} className="meal-keyword-chip">
+                  <Text className="meal-keyword">{keyword}</Text>
                 </View>
-              </>
+              ))}
+            </View>
+
+            <Text className="meal-comment">{activeCombo.comment}</Text>
+
+            <View className="meal-ticket-divider" />
+
+            {activeVideos.length > 0 ? (
+              <View className="meal-video-section">
+                <Text className="meal-video-title">
+                  边吃边看 · 完整报告内复制标题
+                </Text>
+                <View className="meal-video-list">
+                  {activeVideos.map((video) => {
+                    const useFallback = Boolean(failedCovers[video.itemId]);
+                    const coverUrl = useFallback
+                      ? selectedFoodIllust || bgImageUrl
+                      : video.cover;
+                    return (
+                      <View key={video.itemId} className="meal-video-card">
+                        <View className="meal-video-cover">
+                          <Image
+                            className="meal-video-cover-img"
+                            src={coverUrl}
+                            mode="aspectFill"
+                            onError={() => handleCoverError(video.itemId)}
+                          />
+                          <View className="meal-video-cover-shade" />
+                          <View className="meal-video-badge">
+                            <Text className="meal-video-badge-text">
+                              ▶ 下饭搭子
+                            </Text>
+                          </View>
+                        </View>
+                        <Text className="meal-video-name">{video.title}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
             ) : (
               <View className="meal-video-empty">
                 <Text className="meal-video-empty-text">
-                  因相关法律和要求，部分推荐内容不予展示；点「换个搭子」可重新获取
+                  因相关法律和要求，部分推荐内容不予展示；点「换一盘菜 / 换个搭子」可重新获取
                 </Text>
               </View>
             )}

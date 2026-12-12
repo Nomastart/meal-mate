@@ -3,7 +3,11 @@ import { COMBOS, comboKey, findFood, findMood } from '../card-data/meal-matrix';
 import { censorImage } from '@open-dy/ai_coding_sdk/openapi';
 import type { ImageCensorParams, CallOptions } from '@open-dy/ai_coding_sdk/openapi';
 import { VideoSearchService } from '../common/video-search.service';
-import { FOOD_SEARCH_KEYWORD, VIDEO_FALLBACK_KEYWORDS } from './mood-search-keyword';
+import {
+  FOOD_SEARCH_KEYWORD,
+  MOOD_WATCH_KEYWORDS,
+  VIDEO_FALLBACK_KEYWORDS,
+} from './mood-search-keyword';
 import type { VideoItem } from '../card-data/card-data.types';
 
 export interface AuditImageResult {
@@ -109,12 +113,17 @@ export class MealService {
       return null;
     }
 
-    const advice = this.buildAdvice(combo.score, mood.id);
+    const advice = this.buildAdvice(combo.score, mood.id, food.label);
 
-    const primary = FOOD_SEARCH_KEYWORD[foodId] ?? '';
-    const keywords = primary ? [primary, ...VIDEO_FALLBACK_KEYWORDS] : VIDEO_FALLBACK_KEYWORDS;
+    const keywords = [
+      combo.direction,
+      ...combo.keywords.slice(0, 2),
+      ...(MOOD_WATCH_KEYWORDS[moodId] ?? []),
+      FOOD_SEARCH_KEYWORD[foodId] ?? '',
+      ...VIDEO_FALLBACK_KEYWORDS,
+    ];
     const result = await this.videoSearch.searchWithFallback(keywords, 3, deviceId, delegateToken);
-    const videos = result.videos;
+    const videos = result.videos.slice(0, 2);
 
     return {
       foodLabel: food.label,
@@ -129,16 +138,16 @@ export class MealService {
     };
   }
 
-  private buildAdvice(score: number, moodId: string): string {
+  private buildAdvice(score: number, moodId: string, foodLabel: string): string {
     if (score >= 90) {
-      return '这组搭配非常稳，打开短视频搜关键词就能无缝开饭；记得备好纸巾，一口一个笑点或泪点都可能出现。';
+      return `开饭贴士：${foodLabel}配这组绝对稳！点上方关键词或下方视频即可复制去搜，建议先备好餐巾纸，笑点或馋虫随时来袭。`;
     }
     if (score >= 80) {
-      return '推荐先收藏关键词，边吃边搜；如果前两条不合胃口，换一个同题材的 UP 主往往就能对上。';
+      return `开饭贴士：这组属于越看越顺眼的下饭搭档，直接复制关键词去抖音搜合集，连播两集刚好配完这顿${foodLabel}。`;
     }
     if (moodId === 'brain') {
-      return '烧脑内容配饭容易漏细节，建议先吃两口垫垫，再进入正片，重要的反转就不会边嚼边错过。';
+      return `开饭贴士：高能烧脑内容容易让人停下筷子，建议先吃两口${foodLabel}垫垫肚子再开倍速，关键反转一口都不漏。`;
     }
-    return '这一组偏「慢热型」，如果今天特别饿，可以先看前 3 分钟再决定要不要继续追。';
+    return `开饭贴士：这一组偏慢热耐看型，趁${foodLabel}最热乎的前 3 分钟先挑一条高赞视频开看，渐入佳境最舒服。`;
   }
 }
